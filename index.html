@@ -1355,6 +1355,9 @@ done(){
     <p class="p">You are done. Your score: <b>${s.trials.filter(t=>!t.practice).reduce((a,t)=>a+(t.points||0),0)} points</b> out of 24.</p>
     <div class="group" style="padding:14px 16px"><div class="eyebrow">About this study</div><p class="p" style="margin:0">Some AI summaries in this study were wrong on purpose. They missed a later change in the messages. We did this to learn how people check AI summaries. Real AI summaries can make the same kind of mistake.</p></div>
     <p class="p">Please do not tell people who might still take part that some summaries were wrong.</p>
+    ${s.status==="withdrawn"
+      ? '<div class="group" style="padding:12px 16px"><p class="p" style="margin:0">Your answers are removed from the study. Thank you for your time.</p></div>'
+      : `<p class="small">Now that you know this, you can remove your answers from the study. Nothing changes for you.</p><button class="btn ghost" data-act="withdraw">${S.confirmWithdraw?"Tap again to remove my answers":"Remove my answers"}</button>`}
     <div style="margin:6px 0 12px">${ok?'<span class="pill ok">Your answers were sent. You can close this page.</span>':(Store.lastRemote?'<span class="pill warn">Your answers did not send yet. Please keep this page open and tap the button below.</span>':'<span class="pill">Sending your answers…</span>')}</div>
     ${ok||!Store.lastRemote?"":'<button class="btn" data-act="resend">Send my answers again</button>'}
     <p class="small">Questions: hassan13@ualberta.ca</p>
@@ -1645,6 +1648,7 @@ document.addEventListener("click", e=>{
       break; }
     case "forceStart": go("consent"); break;
     case "resend": { Store.lastRemote=""; render(); Store.save(S.sess); break; }
+    case "withdraw": { if(!S.confirmWithdraw){ S.confirmWithdraw=true; render(); break; } S.confirmWithdraw=false; S.sess.status="withdrawn"; S.sess.withdrawnAt=new Date().toISOString(); Store.lastRemote=""; render(); Store.save(S.sess); break; }
     case "demo": S.sess.demographics[btn.dataset.k]=btn.dataset.v; render(); break;
     case "demoDone": Store.save(S.sess); go("blockIntro"); break;
     case "startPractice": S.ti=-1; prepareNext(); break;
