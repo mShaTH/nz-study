@@ -1,0 +1,1751 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Notification Zoom Study</title>
+<style>
+/* One fixed light look on purpose: every participant sees the same stimulus, whatever their phone theme. */
+:root{
+  color-scheme: light;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --blue:#007AFF; --green:#34C759; --red:#FF3B30;
+  --label:#000000; --label2:rgba(60,60,67,.60); --label3:rgba(60,60,67,.30);
+  --fill:rgba(118,118,128,.12); --sep:rgba(60,60,67,.18);
+  --grouped:#F2F2F7; --card:#FFFFFF; --bubble:#E9E9EB;
+  --navy:#1D2B4F; --sand:#F6F1E8; --sand2:#EAE1D0; --mark:#F2C14E; --line:rgba(29,43,79,.14);
+  --page:#DCD6CB;
+  --gray-text:rgba(60,60,67,.36);
+  --who:#8E44AD; --who-bg:rgba(142,68,173,.12);
+  --what:#00897B; --what-bg:rgba(0,137,123,.12);
+  --when:#D35400; --when-bg:rgba(211,84,0,.12);
+  --where:#1E6FD9; --where-bg:rgba(30,111,217,.12);
+}
+html,body{height:100%}
+body{margin:0;background:var(--page);color:var(--label);font-family:var(--font);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;-webkit-appearance:none;appearance:none;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;text-align:inherit}
+input,textarea,select{font:inherit}
+#app{position:relative;width:100%;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:hidden;background:var(--grouped);display:flex;flex-direction:column}
+.statusbar{display:none}
+@media (min-width:600px) and (min-height:700px){
+  body{display:flex;align-items:center;justify-content:center;min-height:100dvh}
+  #app{width:390px;height:min(844px,calc(100dvh - 48px));border-radius:50px;box-shadow:0 0 0 11px #121212,0 0 0 12px #3a3a3a,0 28px 70px rgba(0,0,0,.35)}
+  .statusbar{display:flex;flex:none;height:50px;align-items:center;justify-content:space-between;padding:6px 30px 0 34px;font-size:16px;font-weight:600;letter-spacing:-.2px;background:var(--sb-bg,var(--grouped));color:#000}
+}
+.sb-icons{display:flex;gap:6px;align-items:center}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column}
+.scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.pad{padding:20px 16px 28px}
+
+/* ---------- study pages ---------- */
+.h1{font-size:28px;font-weight:700;letter-spacing:.2px;margin:6px 0 6px;text-wrap:balance}
+.h2{font-size:20px;font-weight:600;margin:0 0 8px;text-wrap:balance}
+.p{font-size:17px;line-height:1.4;color:var(--label);margin:0 0 12px}
+.small{font-size:13px;line-height:1.35;color:var(--label2)}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--label2);margin:0 0 6px}
+.group{background:var(--card);border-radius:12px;overflow:hidden;margin:8px 0 18px}
+.row{display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 16px;border-bottom:.5px solid var(--sep);font-size:17px;text-align:left;width:100%;box-sizing:border-box}
+.row:last-child{border-bottom:0}
+.row .sub{font-size:13px;color:var(--label2)}
+.row.sel{background:rgba(0,122,255,.08)}
+.check{margin-left:auto;width:22px;height:22px;flex:none;color:var(--blue);visibility:hidden}
+.row.sel .check{visibility:visible}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border-radius:12px;background:var(--blue);color:#fff;font-size:17px;font-weight:600;box-sizing:border-box;padding:0 16px;text-align:center}
+.btn[disabled]{background:#B9C9DD;color:#fff;cursor:default}
+.btn.ghost{background:var(--fill);color:var(--blue)}
+.btn.navy{background:var(--navy)}
+.btn+.btn{margin-top:10px}
+.foot{flex:none;padding:12px 16px 16px;background:var(--grouped);border-top:.5px solid var(--sep)}
+.field{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:6px 8px 6px 16px;margin:8px 0 6px}
+.field input{flex:1;min-width:0;border:0;outline:0;font-size:22px;font-weight:600;padding:8px 0;background:transparent}
+.step{width:44px;height:44px;border-radius:10px;background:var(--fill);font-size:24px;color:var(--blue);text-align:center}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:99px;background:var(--fill);color:var(--label2)}
+.pill.ok{background:rgba(52,199,89,.14);color:#1E7B34}
+.pill.warn{background:rgba(255,149,0,.16);color:#9A5A00}
+textarea{width:100%;box-sizing:border-box;min-height:84px;border:0;border-radius:12px;padding:12px 14px;font-size:17px;background:var(--card);resize:vertical}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px}
+.kv div:nth-child(odd){color:var(--label2)}
+table.data{border-collapse:collapse;font-size:13px;width:100%}
+table.data th,table.data td{text-align:left;padding:6px 8px;border-bottom:.5px solid var(--sep);white-space:nowrap}
+.tablewrap{overflow-x:auto;background:var(--card);border-radius:12px;margin:8px 0 16px}
+.toast{position:absolute;left:16px;right:16px;bottom:22px;z-index:50;background:rgba(30,30,30,.92);color:#fff;font-size:15px;padding:12px 16px;border-radius:14px;text-align:center;transition:opacity .25s}
+.copybox{width:100%;height:180px;font:12px ui-monospace,Menlo,monospace}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:start;font-size:15px;line-height:1.35;margin:4px 0 14px}
+.legend .k{min-width:84px}
+
+/* ---------- trial chrome (sand = study, not the phone) ---------- */
+.trial{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.task{flex:none;background:var(--sand);color:var(--navy);padding:10px 16px 11px;border-bottom:1px solid var(--line)}
+.task-meta{display:flex;justify-content:space-between;font-size:12px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;opacity:.7}
+.task-q{font-size:17px;font-weight:600;line-height:1.3;margin-top:3px;text-wrap:balance}
+.task-hint{font-size:13px;margin-top:3px;opacity:.8}
+.stage{flex:1;min-height:0;position:relative;overflow:hidden;background:#000}
+.answer{flex:none;background:var(--sand);padding:10px 12px 12px;border-top:1px solid var(--line)}
+.answer .btn{min-height:48px;background:var(--navy)}
+.answer .picked{font-size:13px;color:rgba(29,43,79,.75);margin:0 0 6px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.backdrop{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.32)}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:21;background:var(--sand);color:var(--navy);border-radius:16px 16px 0 0;padding:8px 16px 14px;box-shadow:0 -6px 30px rgba(0,0,0,.18)}
+.grab{width:36px;height:5px;border-radius:3px;background:rgba(29,43,79,.2);margin:0 auto 8px}
+.sheet-head{display:flex;align-items:flex-start;gap:10px}
+.sheet-q{flex:1;font-size:17px;font-weight:600;line-height:1.3}
+.sheet-x{font-size:15px;color:var(--blue);min-height:36px;padding:0 2px;white-space:nowrap}
+.opts{display:flex;flex-direction:column;gap:8px;margin:12px 0 10px}
+.opt{min-height:50px;border-radius:12px;background:#fff;border:1.5px solid rgba(29,43,79,.16);font-size:17px;line-height:1.25;padding:8px 14px;text-align:left;color:var(--navy);display:flex;align-items:center;gap:12px}
+.opt .dot{width:20px;height:20px;border-radius:50%;border:2px solid rgba(29,43,79,.35);flex:none;box-sizing:border-box}
+.opt.sel{border-color:var(--navy)}
+.opt.sel .dot{border:6px solid var(--navy)}
+.opt.ns{color:rgba(29,43,79,.72)}
+.submit{min-height:50px;background:var(--navy)}
+.submit[disabled]{background:rgba(29,43,79,.25)}
+
+/* ---------- lock screen ---------- */
+.lock{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;color:#fff;
+  background:radial-gradient(120% 80% at 80% 0%,#6E8FB5 0%,rgba(110,143,181,0) 60%),linear-gradient(170deg,#1F3554 0%,#3F6085 42%,#9C8F86 78%,#C9B39C 100%)}
+.lock-top{text-align:center;padding:14px 16px 10px}
+.lock-date{font-size:17px;font-weight:600;opacity:.92}
+.lock-time{font-size:68px;line-height:1;font-weight:700;letter-spacing:-1px;margin-top:2px}
+.lock.compact .lock-top{display:none}
+.lock.compact .stack{padding-top:10px}
+.stack{padding:0 10px 24px;display:flex;flex-direction:column;gap:8px}
+.notif{background:rgba(246,246,248,.9);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);color:#000;border-radius:22px;padding:11px 14px 12px}
+.notif.mini{padding:9px 14px 10px;opacity:.97}
+.n-head{display:flex;align-items:center;gap:8px}
+.n-icon{width:22px;height:22px;flex:none;border-radius:5.5px}
+.n-app{font-size:13px;color:var(--label2);letter-spacing:.2px;flex:1}
+.n-time{font-size:13px;color:var(--label2)}
+.n-title{font-size:15px;font-weight:600;margin-top:7px}
+.mini .n-title{margin-top:5px}
+.n-text{font-size:15px;line-height:1.3;margin-top:1px}
+.n-sum{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--label2);margin-top:3px}
+.n-sum svg{width:13px;height:13px;flex:none}
+.n-body{font-size:15px;line-height:1.36;margin-top:3px}
+.chip{border-radius:4px;padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone;cursor:pointer;background:rgba(242,193,78,.38);box-shadow:inset 0 -2px 0 #B8860B}
+.newer{margin-top:9px;display:flex;flex-direction:column;gap:6px}
+.nl{display:block;width:100%;text-align:left;background:#fff;border-radius:12px;padding:7px 10px 8px;border-left:4px solid var(--red);box-shadow:0 0 0 1px rgba(0,0,0,.04)}
+.nl-h{font-size:12px;color:var(--label2);display:flex;flex-wrap:wrap;gap:4px;align-items:baseline}
+.nl-h b{color:#C62828;font-weight:700;letter-spacing:.2px}
+.nl-h .nl-d{color:#000;font-weight:600}
+.nl-t{font-size:15px;line-height:1.3;color:#000;margin-top:1px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px}
+.tab{position:relative;min-height:46px;border-radius:10px;background:rgba(118,118,128,.12);font-size:15px;font-weight:600;color:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;text-align:center}
+.tab .tl{display:flex;align-items:center;gap:5px}
+.tab .bd{font-size:11px;font-weight:700;color:#fff;background:var(--red);border-radius:9px;padding:1px 6px;line-height:1.35;white-space:nowrap}
+.tab .bd.none{background:none;color:var(--label3);font-weight:500}
+.tab.on{background:#fff;box-shadow:inset 0 -3px 0 var(--navy),0 1px 4px rgba(0,0,0,.16)}
+.panel{margin-top:8px;border-radius:14px;background:rgba(232,232,237,.9)}
+.panel-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--label2);padding:8px 10px 2px}
+.panel-key{font-size:12px;color:var(--label2);padding:0 10px 4px}
+.panel-key b{color:#000;font-weight:600}
+.panel-list{padding:2px 6px 8px}
+.pi{border-radius:10px}
+.pi.full{background:#fff;padding:7px 10px 8px;margin:5px 0;box-shadow:0 0 0 1px rgba(0,0,0,.04)}
+.pi.full{border-left:4px solid var(--navy)}
+.pi.full.hl{box-shadow:0 0 0 2px #B8860B}
+.pi-meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--label2);flex-wrap:wrap}
+.pi-meta b{color:#000;font-weight:600}
+.pi-text{font-size:15px;line-height:1.32;color:#000;margin-top:1px}
+.ptag{font-size:10.5px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;border-radius:5px;padding:1px 5px}
+.ptag.used{background:#E8E8ED;color:#3C3C43}
+.ptag.newer{background:#FFE3E1;color:#C62828}
+.pi.gray{font-size:13px;color:var(--gray-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 10px}
+.pi.gray b{font-weight:500}
+.pi.gap{display:flex;align-items:center;gap:8px;width:100%;font-size:12px;color:var(--gray-text);padding:6px 10px;min-height:30px}
+.pi.gap::before,.pi.gap::after{content:"";flex:1;height:1px;background:rgba(60,60,67,.14)}
+.s-off{color:var(--gray-text)}
+.n-open{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin-top:10px;border-radius:12px;background:var(--fill);color:var(--blue);font-size:15px;font-weight:600}
+.mention{color:var(--blue);font-weight:600}
+
+/* ---------- full app views ---------- */
+.view{position:absolute;inset:0;display:flex;flex-direction:column;background:#fff;color:#000}
+.v-head{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px 8px 6px;border-bottom:.5px solid var(--sep);background:rgba(249,249,249,.96)}
+.back{display:flex;align-items:center;gap:2px;color:var(--blue);font-size:17px;min-height:44px;padding:0 8px 0 4px}
+.back svg{width:13px;height:21px}
+.ct{flex:1;min-width:0;text-align:center;padding-right:58px}
+.ct-name{font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct-sub{font-size:12px;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px 14px;overscroll-behavior:contain}
+.day{text-align:center;font-size:12px;color:var(--label2);margin:4px 0 10px}
+.m{display:flex;flex-direction:column;align-items:flex-start;margin-top:2px}
+.m.first{margin-top:10px}
+.m-name{font-size:12px;color:var(--label2);margin:0 0 2px 12px}
+.m-name b{font-weight:600}
+.bubble{max-width:78%;background:var(--bubble);border-radius:18px;padding:8px 12px;font-size:17px;line-height:1.3;word-wrap:break-word}
+.photo{width:180px;height:120px;border-radius:16px;background:linear-gradient(135deg,#C7D2DE,#A7B6C7);display:flex;align-items:center;justify-content:center}
+.photo svg{width:34px;height:34px;opacity:.7}
+.v-input{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px 10px;border-top:.5px solid var(--sep);background:rgba(249,249,249,.96)}
+.fake-input{flex:1;border:1px solid var(--sep);border-radius:18px;padding:7px 14px;font-size:17px;color:var(--label3)}
+.w{display:flex;gap:10px;padding:4px 2px}
+.w.first{margin-top:10px}
+.av{width:34px;height:34px;border-radius:8px;flex:none;color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.w .av.blank{visibility:hidden;height:0}
+.w-body{min-width:0;flex:1}
+.w-name{font-size:15px;font-weight:700}
+.w-name span{font-size:12px;font-weight:400;color:var(--label2);margin-left:6px}
+.w-text{font-size:16px;line-height:1.35}
+.mail{border-bottom:.5px solid var(--sep);padding:12px 4px 14px}
+.mail-h{display:flex;align-items:baseline;gap:8px}
+.mail-from{font-size:16px;font-weight:600;flex:1}
+.mail-time{font-size:13px;color:var(--label2)}
+.mail-to{font-size:13px;color:var(--label2);margin-top:1px}
+.mail-body{font-size:16px;line-height:1.4;margin-top:8px}
+.act{display:flex;gap:10px;padding:12px 4px;border-bottom:.5px solid var(--sep)}
+.act .n-icon{width:28px;height:28px;border-radius:7px}
+.act-b{flex:1;min-width:0}
+.act-who{font-size:13px;color:var(--label2)}
+.act-text{font-size:16px;line-height:1.35}
+
+/* ---------- scales ---------- */
+.scale .row{min-height:46px}
+.scale .num{width:28px;font-weight:600;color:var(--navy)}
+.conf{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0 6px}
+.conf button{min-height:56px;border-radius:12px;background:#fff;border:1.5px solid rgba(29,43,79,.16);font-size:20px;font-weight:600;color:var(--navy);text-align:center}
+.conf-ends{display:flex;justify-content:space-between;font-size:13px;color:var(--label2)}
+.preview{pointer-events:none;border-radius:18px;padding:12px 8px 8px;background:linear-gradient(170deg,#1F3554 0%,#3F6085 60%,#9C8F86 100%);margin:6px 0 16px}
+.prefcard{display:block;width:100%;text-align:left;background:#fff;border-radius:14px;padding:14px 16px;margin:0 0 10px;border:2px solid transparent;font-size:17px}
+.prefcard.sel{border-color:var(--blue)}
+.prefcard .sub{font-size:13px;color:var(--label2);margin-top:2px}
+.reveal{margin-top:8px;font-size:15px;color:var(--navy)}
+</style>
+</head><body>
+
+
+<div id="app"><div class="statusbar" id="sb"><span id="sbtime">9:41</span><span class="sb-icons" aria-hidden="true"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="17" height="8" rx="1.8" fill="currentColor"/><rect x="23.5" y="4" width="1.8" height="4" rx=".8" fill="currentColor" opacity=".4"/></svg></span></div><div class="screen" id="screen"></div></div>
+
+<script>// Notification Zoom study stimuli, version 3.
+// One person's phone: group chats, email threads, a work chat, calendar updates and shared reminders.
+// 2 practice items + 24 scored items in two matched sets (A, B).
+// Each set: 6 short + 6 long items. Within each length: 3 incorrect + 3 correct summaries.
+// Each set asks 3 Who, 3 What, 3 When and 3 Where questions, with the same slot structure in A and B.
+// An incorrect summary is written from the items before an update and misses it.
+//
+// Summary syntax: {facet@n:text} marks a detail and the item (1-based) it came from (provenance).
+// {facet@n>m:text} also links the detail to item m, the newest item about that same detail (shown as a "Newer about" line).
+// Items for chat, work, calendar, reminders: [sender, text, tags].
+// Items for email: [from, [[sentence, tags], ...]].
+// Tags: who what when where (space separated). "You" is the participant.
+// opts[0] is always the correct answer. sumIdx is the option the summary states (0 if correct).
+
+const STIMULI = [
+// ===================== PRACTICE =====================
+{id:"P1", set:"P", type:"chat", len:"short", accurate:true, asks:"who", title:"Pizza night 🍕", members:["Leo","Hana","Omar"], start:"17:40", day:"Friday",
+ summary:"Pizza night is at {where@7:Leo's place} at {when@7:7}. {who@5:Hana} is picking up the pizza from Famoso on her way.",
+ q:"Who is picking up the pizza?", opts:["Hana","Leo","Omar"], sumIdx:0,
+ items:[
+ ["Leo","pizza at mine tonight? 7ish","what when where"],
+ ["Hana","yes!!",""],
+ ["Omar","I'm in. Famoso or Panago?","what"],
+ ["Leo","Famoso is better but Panago delivers to my place","what"],
+ ["Hana","Famoso, I'll pick it up on my way","who what"],
+ ["Omar","ok Famoso then","what"],
+ ["Leo","perfect. 7 at my place, bring something to drink if you can","when where what"],
+ ["Hana","👍",""]]},
+
+{id:"P2", set:"P", type:"email", len:"short", accurate:true, asks:"when", title:"Lab tour for visiting students", start:"09:05", day:"Saturday",
+ summary:"The lab tour for the visiting students is on {when@3:Tuesday at 12:30}. {who@2:Mina} will show them the eye tracker.",
+ q:"When is the lab tour?", opts:["Tuesday, 12:30 PM","Tuesday, 11:00 AM","Tuesday, 11:50 AM"], sumIdx:0,
+ items:[
+ ["Prof. Lee",[["Hi all,",""],["Three visiting high school students will tour the lab next week.","what"],["Could we do Tuesday at 11 AM?","when"],["Mina, could you show them the eye tracker?","who what"],["Prof. Lee",""]]],
+ ["Mina",[["Happy to help.","who"],["Tuesday at 11 is tricky for me because I TA a lab until 11:50.","when"],["Could we start at 12:30 instead?","when"],["Mina",""]]],
+ ["Prof. Lee",[["12:30 on Tuesday works.","when"],["See you all in CSC 3-08.","where"],["Prof. Lee",""]]]]},
+
+// ===================== SET A =====================
+// A1 short chat, incorrect, where
+{id:"A1", set:"A", type:"chat", len:"short", accurate:false, asks:"where", title:"Friday dinner 🍣", members:["Sara","Ahmed","Priya","Jon"], start:"16:02", day:"Friday", changeAt:7,
+ summary:"Sara planned dinner at {where@1>7:Sushi Kai on Whyte} tonight. Jon asked to move it to {when@5>10:8 PM} and the group agreed.",
+ q:"Where should you go for dinner tonight?", opts:["Tavola on Whyte","Sushi Kai on Whyte","Jon's place"], sumIdx:1,
+ items:[
+ ["Sara","Dinner tonight at Sushi Kai on Whyte? I can book for 7","what where when"],
+ ["Ahmed","yes please, I've been craving sushi all week","what"],
+ ["Jon","can we do 8? I have a lab until 7:15 and I need to drop my stuff at home first","when"],
+ ["Priya","8 is fine. or we could just order in at Jon's place lol","when where"],
+ ["Sara","ok booking for 8","when"],
+ ["Ahmed","should I bring anything? I still have half a cake from Mina's party","what"],
+ ["Sara","ugh Sushi Kai is full until 9:30. Tavola on Whyte had a table for 5 at 8 so I booked that instead. It's on the same block","where when"],
+ ["Ahmed","Tavola is great, their gnocchi 🤤","where"],
+ ["Priya","Ahmed please don't bring cake to a restaurant 😂",""],
+ ["Jon","works for me, see you all at 8","when"]]},
+
+// A2 short email, correct, who
+{id:"A2", set:"A", type:"email", len:"short", accurate:true, asks:"who", title:"Guest speaker on Thursday", start:"08:40", day:"Monday",
+ summary:"Dr. Rivera gives a guest talk in CMPUT 656 {when@1:on Thursday}. {who@3:Prof. Lee} will introduce her because Mina and Omar are away.",
+ q:"Who will introduce Dr. Rivera on Thursday?", opts:["Prof. Lee","Mina","Omar"], sumIdx:0,
+ items:[
+ ["Prof. Lee",[["Hi both,",""],["Dr. Rivera from Waterloo will give a guest talk in our class on Thursday.","what when"],["Mina, could you introduce her at the start and keep the questions to 10 minutes?","who what"],["The talk is in CAB 239 as usual.","where"],["Prof. Lee",""]]],
+ ["Mina",[["Happy to, but I will be at a workshop in Toronto on Thursday.","who when"],["Could Omar do it instead?","who"],["Mina",""]]],
+ ["Prof. Lee",[["Thanks for flagging, Mina.",""],["Omar is away that day too, so I will introduce her myself.","who"],["Prof. Lee",""]]]]},
+
+// A3 short calendar, incorrect, when
+{id:"A3", set:"A", type:"calendar", len:"short", accurate:false, asks:"when", title:"CMPUT 174 TA meeting", start:"10:15", day:"Tuesday", changeAt:3,
+ summary:"Dr. Patel invited you to the CMPUT 174 TA meeting on {when@1>3:Thursday at 2 PM} in {where@1:CSC B-10}. Bring your Lab 6 grading questions.",
+ q:"When is the CMPUT 174 TA meeting?", opts:["Thursday, 3:30 PM","Thursday, 2:00 PM","Wednesday, 11:00 AM"], sumIdx:1,
+ items:[
+ ["Dr. Patel","Invited you to “CMPUT 174 TA meeting” · Thursday 2:00 PM · CSC B-10","what when where"],
+ ["Dr. Patel","Added a note to “CMPUT 174 TA meeting”: Please bring your grading questions for Lab 6.","what"],
+ ["Dr. Patel","Changed “CMPUT 174 TA meeting” to Thursday 3:30 PM (was 2:00 PM)","when"],
+ ["Kevin","Accepted “CMPUT 174 TA meeting”","who"],
+ ["Calendar","Reminder: “Thesis reading group” · Wednesday 11:00 AM · Athabasca Hall 2-14","what when where"]]},
+
+// A4 short calendar, correct, where
+{id:"A4", set:"A", type:"calendar", len:"short", accurate:true, asks:"where", title:"Thesis committee meeting", start:"13:20", day:"Wednesday",
+ summary:"Your thesis committee meeting is on {when@1:Monday at 10 AM} in {where@2>4:Athabasca Hall 2-14}.",
+ q:"Where is your thesis committee meeting?", opts:["Athabasca Hall 2-14","CSC 3-33","CAB 239"], sumIdx:0,
+ items:[
+ ["Prof. Lee","Invited you to “Thesis committee meeting” · Monday 10:00 AM · CSC 3-33","what when where"],
+ ["Prof. Lee","Changed the location of “Thesis committee meeting” to Athabasca Hall 2-14 (was CSC 3-33)","where"],
+ ["Dr. Moreau","Accepted “Thesis committee meeting”","who"],
+ ["Prof. Lee","Added a note: CSC 3-33 is booked for exams that morning and CAB 239 was too small, so we moved rooms.","where"]]},
+
+// A5 short reminders, incorrect, what
+{id:"A5", set:"A", type:"reminders", len:"short", accurate:false, asks:"what", title:"Apartment list", start:"11:30", day:"Thursday", changeAt:4,
+ summary:"Hana asked you to {what@1>5:pick up printer ink} today. Daniel paid the internet bill and is buying dish soap.",
+ q:"What should you pick up today?", opts:["Hana's parcel at Shoppers","Printer ink","Dish soap"], sumIdx:1,
+ items:[
+ ["Hana","Added “Pick up printer ink” to Apartment · assigned to you · due today","what who when"],
+ ["Daniel","Completed “Pay internet bill”","what"],
+ ["Hana","Added “Buy dish soap” · assigned to Daniel","what who"],
+ ["Hana","Renamed “Pick up printer ink” to “Pick up Hana's parcel at Shoppers” · assigned to you","what who where"],
+ ["Hana","Added a note: the ink came in the mail after all, but there's a parcel for me at Shoppers on 109 St. My name is on it.","what where"],
+ ["Daniel","Completed “Buy dish soap”","what"]]},
+
+// A6 short reminders, correct, who
+{id:"A6", set:"A", type:"reminders", len:"short", accurate:true, asks:"who", title:"Chores", start:"19:10", day:"Sunday",
+ summary:"{who@2>3:Daniel} is taking out the recycling on {when@1:Tuesday}. {who@4:Hana} is cleaning the bathroom this week.",
+ q:"Who is taking out the recycling this week?", opts:["Daniel","Hana","You"], sumIdx:0,
+ items:[
+ ["Daniel","Added “Take out recycling” · due Tuesday · assigned to Hana","what when who"],
+ ["Hana","Reassigned “Take out recycling” to Daniel","who"],
+ ["Daniel","Added a note: ok I'll do recycling, Hana can do the bathroom this week","who what"],
+ ["Hana","Added “Clean the bathroom” · assigned to Hana · due Friday","what who when"],
+ ["Daniel","Added “Vacuum the living room” · assigned to you · due Sunday","what who when"],
+ ["Daniel","Completed “Water the plants”","what"]]},
+
+// A7 long chat, incorrect, where
+{id:"A7", set:"A", type:"chat", len:"long", accurate:false, asks:"where", title:"Leo's surprise 🎉 (no Leo)", members:["Zoe","Omar","Fatima","Daniel"], start:"18:20", day:"Sunday", changeAt:40,
+ summary:"Zoe is planning Leo's surprise party for {when@3>60:next Saturday at 6 PM} at {where@8>45:Omar's apartment}. {who@12:Fatima} is getting the cake and {who@20:you} are bringing Leo.",
+ q:"Where should you bring Leo for the party?", opts:["Hawrelak Park pavilion","Omar's apartment","Duchess Bake Shop"], sumIdx:1,
+ items:[
+ ["Zoe","OK this is the chat for Leo's surprise party. DO NOT add Leo 😂","what"],
+ ["Omar","lmao noted",""],
+ ["Zoe","His birthday is next Saturday. I'm thinking evening, like 6?","when"],
+ ["Fatima","6 works","when"],
+ ["Daniel","what's the plan, dinner or party?","what"],
+ ["Zoe","party! small, like 15 people. games, food, cake","what"],
+ ["Omar","we can do it at my apartment. it's big enough if people don't mind standing","where who"],
+ ["Zoe","Omar you're the best. Omar's place then","where"],
+ ["Fatima","what's the address again? I've only been there once","where"],
+ ["Omar","10450 Saskatchewan Dr, unit 304. buzz 304","where"],
+ ["Daniel","who's getting the cake?","who what"],
+ ["Fatima","I'll order from Duchess. Leo loves their lemon cake","who what"],
+ ["Zoe","perfect. Daniel can you do decorations?","who what"],
+ ["Daniel","yes. balloons and a banner. any color theme?","what"],
+ ["Zoe","green, he's obsessed with green","what"],
+ ["Daniel","ok green everything 🟢",""],
+ ["Omar","I'll do the playlist","who what"],
+ ["Fatima","NOT your playlist Omar 💀",""],
+ ["Omar","my playlist is elite",""],
+ ["Zoe","lol ok. @You can you handle getting Leo there? tell him it's just dinner with a few of us","who what"],
+ ["Zoe","food: let's each bring one thing. I'll do samosas","who what"],
+ ["Fatima","I'll bring drinks too then","who what"],
+ ["Daniel","how are we keeping this secret, Leo sees everything on IG",""],
+ ["Zoe","nobody posts anything until after 🤐",""],
+ ["Fatima","should we invite people from his lab? he talks about them a lot","who"],
+ ["Zoe","yes! I'll message Priya, she knows everyone there","who"],
+ ["Omar","how many is that now",""],
+ ["Zoe","with the lab people maybe 18","who"],
+ ["Daniel","Omar's place fits 18?","where"],
+ ["Omar","if half of them stand on the balcony 😅","where"],
+ ["Fatima","[photo]",""],
+ ["Fatima","found this old pic of Leo with the giant burrito, we HAVE to put it on the banner","what"],
+ ["Daniel","LMAO yes",""],
+ ["Zoe","games: I'm bringing Codenames and the karaoke mic","who what"],
+ ["Omar","karaoke at 10 PM in my building... my neighbors will love that",""],
+ ["Zoe","we'll keep it quiet-ish 😇",""],
+ ["Daniel","what time should people arrive? before Leo right","when"],
+ ["Zoe","5:30 so we're all hiding by 6","when"],
+ ["Fatima","noted, 5:30",""],
+ ["Omar","guys bad news. My landlord just told me no parties over 8 people. It's a new building rule after some noise complaints last month. I'm so sorry, I didn't know about it","where"],
+ ["Fatima","noooo",""],
+ ["Zoe","ok ok we can find somewhere else","where"],
+ ["Daniel","Hawrelak Park pavilion? my cousin rented it last summer, it was like $80","where what"],
+ ["Zoe","is it bookable this late?","where"],
+ ["Daniel","just checked, the Hawrelak pavilion is free next Saturday evening. booked it, 6 to 10 PM. there's parking right beside it","where when"],
+ ["Zoe","amazing, thank you Daniel 🙏",""],
+ ["Fatima","also are we doing a group gift? I saw a really nice green jacket at Simons, it's $120, so $24 each if 5 of us split it","what"],
+ ["Zoe","yes to the jacket! send Fatima $24","who what"],
+ ["Omar","sent",""],
+ ["Daniel","sent 💸",""],
+ ["Fatima","got them, thank you!",""],
+ ["Omar","I'll still do the playlist and bring my speaker. there are outlets there right?","who what"],
+ ["Daniel","yep, two by the tables",""],
+ ["Zoe","Priya says 4 people from the lab are coming","who"],
+ ["Fatima","the cake is ordered, pickup Saturday at 4","who what when"],
+ ["Daniel","I'll grab the balloons Saturday morning","who what when"],
+ ["Omar","should we make a separate chat with the lab people too?",""],
+ ["Zoe","nah I'll just forward them the details",""],
+ ["Fatima","this is going to be so good 🥹",""],
+ ["Zoe","@You you're still on Leo duty. Get him there by 6 and tell him it's just a few of us for dinner","who when"]]},
+
+// A8 long chat, correct, when
+{id:"A8", set:"A", type:"chat", len:"long", accurate:true, asks:"when", title:"Mom's 60th 🎂", members:["Mina","Ravi","Dad","Aunt Noor"], start:"19:30", day:"Tuesday",
+ summary:"Mina booked the private room at {where@17>42:Sofra} for Mom's 60th on {when@17>55:Sunday at 6 PM}. {who@23:You} are getting white lilies.",
+ q:"What time is Mom's birthday dinner on Sunday?", opts:["6:00 PM","5:30 PM","5:00 PM"], sumIdx:0,
+ items:[
+ ["Mina","Ok family. Mom turns 60 on the 22nd!! Let's do a dinner the Sunday after","what when"],
+ ["Dad","She will say she doesn't want anything. Ignore her",""],
+ ["Ravi","😂 classic",""],
+ ["Aunt Noor","I am coming from Calgary, so please not too early. The drive is 3 hours","when"],
+ ["Mina","Where should we go? She loves Turkish food","where"],
+ ["Ravi","Sofra on 109 St? we went there for Dad's birthday","where"],
+ ["Dad","Yes Sofra. They have a private room upstairs","where"],
+ ["Mina","I'll call them tomorrow","who"],
+ ["Aunt Noor","What time are we thinking?","when"],
+ ["Ravi","5? so we're not out too late, Dad has work Monday","when"],
+ ["Dad","5 is fine for me","when"],
+ ["Aunt Noor","5 is hard for me. I have church until 1 and then the drive. 6 would be much better","when"],
+ ["Mina","5:30 as a middle option?","when"],
+ ["Aunt Noor","Traffic on the QE2 on Sunday afternoons is very bad. I would really prefer 6","when"],
+ ["Dad","Then 6. Noor is driving the farthest","when"],
+ ["Ravi","ok 6","when"],
+ ["Mina","I called Sofra. The private room is booked for Sunday at 6 PM, 8 people","where when"],
+ ["Dad","Thank you beta ❤️",""],
+ ["Ravi","what about a gift?","what"],
+ ["Mina","I was thinking a photo album. Old family photos plus new ones","what"],
+ ["Aunt Noor","I have so many old photos of her from Lahore. I will scan them","who what"],
+ ["Ravi","I can design the album online and order it","who what"],
+ ["Mina","@You can you get flowers? She likes white lilies","who what"],
+ ["Dad","And I will make a speech. A short one 😄","who what"],
+ ["Ravi","Dad your short speeches are 20 minutes",""],
+ ["Dad","This one will be 15",""],
+ ["Aunt Noor","😂😂",""],
+ ["Mina","Should we tell her it's a dinner or keep it a surprise?","what"],
+ ["Dad","Surprise. I will tell her we are going for a walk and then dinner, just the two of us","what"],
+ ["Ravi","Mom will figure it out in 5 seconds",""],
+ ["Mina","Sofra said we can bring our own cake if we tell them in advance","what where"],
+ ["Aunt Noor","I will bake her favourite. Pistachio cake","who what"],
+ ["Ravi","Noor khala's pistachio cake 🙌",""],
+ ["Aunt Noor","[photo]",""],
+ ["Aunt Noor","Your mother at her graduation in 1988. Look at the sleeves!!",""],
+ ["Mina","THE SLEEVES 😭",""],
+ ["Ravi","putting this one on the first page","what"],
+ ["Dad","She will kill us",""],
+ ["Mina","Who else are we inviting? Khala Samina and Uncle Tariq?","who"],
+ ["Dad","Yes, and the Khans from next door. She would be upset if they were not there","who"],
+ ["Mina","That makes 10. I'll ask Sofra if the room fits 10","who where"],
+ ["Mina","Sofra says the room fits 12, we're fine","where"],
+ ["Ravi","album is ordered! it arrives Friday","who what when"],
+ ["Aunt Noor","Wonderful beta",""],
+ ["Dad","Should we get her a card too?","what"],
+ ["Mina","@You can you pick up a card with the flowers?","who what"],
+ ["Ravi","get the one with the cat on it, she'll love it","what"],
+ ["Dad","No cats. She is allergic to cats",""],
+ ["Ravi","it's a picture of a cat Dad",""],
+ ["Dad","Still.",""],
+ ["Mina","😂😂",""],
+ ["Ravi","actually could we do 5:30 so Dad's not up late?","when"],
+ ["Mina","No!! It's booked for 6 and Noor khala needs the time. Leave it 😅","when"],
+ ["Aunt Noor","Thank you Mina",""],
+ ["Dad","6 PM. Final. Nobody touch it","when"],
+ ["Ravi","ok ok 6","when"],
+ ["Mina","Parking at Sofra is tight on Sundays, there's a lot behind the bank across the street","where"],
+ ["Dad","I will drop her at the door and then park","who"],
+ ["Aunt Noor","I am leaving Calgary at 2 to be safe","when"],
+ ["Mina","See everyone Sunday ❤️",""]]},
+
+// A9 long email, incorrect, who
+{id:"A9", set:"A", type:"email", len:"long", accurate:false, asks:"who", title:"Coverage for your Friday lab (H03)", start:"09:12", day:"Monday", changeAt:5,
+ summary:"{who@1>6:Ahmed} will cover your Friday 2 PM lab while you are at the conference. Send him your lab notes and the attendance sheet by {when@1:Wednesday}.",
+ q:"Who should you send your lab notes to?", opts:["Mina","Ahmed","Kevin"], sumIdx:1,
+ items:[
+ ["Dr. Patel",[["Hi everyone,",""],["Since you will be at the conference next Friday, we need someone to cover your 2 PM lab, Section H03, in CSC 1-49.","what when where"],["Ahmed has offered to take it. Thank you, Ahmed!","who"],["Please send Ahmed your lab notes and the attendance sheet by Wednesday so he can prepare.","who what when"],["Best,",""],["Dr. Patel",""]]],
+ ["Ahmed",[["Happy to cover it.","who"],["Could you also send me the marking rubric for Lab 7? Students usually ask about it in the second hour, and I don't want to give different answers from you.","what"],["Thanks,",""],["Ahmed",""]]],
+ ["Kevin",[["Quick question for the group: is Lab 7 the one with the recursion exercises?","what"],["If so, the autograder had a bug last term. Test case 4 rejected correct answers that printed an extra newline at the end.","what"],["I fixed it in our copy on Monday, but please tell students to resubmit if they still see that error.","what"],["Kevin",""]]],
+ ["Dr. Patel",[["Thanks, Kevin. Yes, Lab 7 is recursion.","what"],["I have also moved the lab exam review to Thursday at 4 PM in CAB 239, so it does not clash with the labs.","what when where"],["Please remind your students about it in your sections this week.","what"],["Dr. Patel",""]]],
+ ["Ahmed",[["Hi all, I'm really sorry, but I just found out that my thesis defence was scheduled for that same Friday at 1:30 PM.","when"],["I can no longer cover Section H03.","who"],["I asked Mina and she said she can do it.","who"],["Ahmed",""]]],
+ ["Mina",[["Yes, I can cover the Friday lab.","who"],["Please send the lab notes, the rubric and the attendance sheet to me instead of Ahmed.","who what"],["I have taught Lab 7 before, so one page of notes is enough.","what"],["Good luck with the defence, Ahmed!",""],["Mina",""]]],
+ ["Dr. Patel",[["Thank you, Mina, and good luck, Ahmed.",""],["One more reminder for everyone: final grades for Labs 1 to 6 are due on eClass by next Monday at noon.","what when"],["Please also update your office hours on the course page if they change during the exam period.","what"],["If a student asks about a grade change, send them to me and do not change anything yourself.","who"],["Dr. Patel",""]]]]},
+
+// A10 long email, correct, what
+{id:"A10", set:"A", type:"email", len:"long", accurate:true, asks:"what", title:"Lab retreat on December 12", start:"14:05", day:"Wednesday",
+ summary:"Prof. Lee's lab retreat is on {when@1:Saturday, December 12}. Each student gives {what@4>7:a 5-minute lightning talk} and sends slides to {who@4:Chloe} by Thursday.",
+ q:"What should you prepare for the lab retreat?", opts:["A 5-minute lightning talk","A poster","A live demo at your desk"], sumIdx:0,
+ items:[
+ ["Prof. Lee",[["Hi everyone,",""],["Our end-of-term lab retreat will be on Saturday, December 12, at the Faculty Club.","what when where"],["I'd like each student to bring a poster about their current project.","what"],["We'll start at 9:30 with breakfast and finish by 3.","when"],["Prof. Lee",""]]],
+ ["Omar",[["Prof. Lee, the poster printer in CSC is down until January, and the print shop needs five business days.","what"],["Could we do short talks instead?","what"],["Omar",""]]],
+ ["Chloe",[["+1 to talks.",""],["Or we could each do a live demo at our desks, like a science fair?","what"],["Chloe",""]]],
+ ["Prof. Lee",[["Good points, both of you.",""],["Let's skip the posters.","what"],["Each student will give a 5-minute lightning talk with at most 3 slides.","what"],["Demos are welcome after lunch, but they are optional.","what"],["Please send your slides to Chloe by Thursday so she can put them in one file.","who what when"],["Prof. Lee",""]]],
+ ["Chloe",[["Happy to collect them.","who"],["Please use the 16:9 template I shared on Drive and put your last name in the file name.","what"],["Chloe",""]]],
+ ["Ravi",[["Is there parking at the Faculty Club on Saturdays?","where"],["I'll be driving in from St. Albert with my bike in the back, so I need a bigger spot.","where"],["Ravi",""]]],
+ ["Prof. Lee",[["Ravi, yes, the lot on Saskatchewan Drive is free on weekends.","where"],["To confirm for everyone: 5-minute lightning talks, 3 slides at most, slides to Chloe by Thursday.","what who when"],["Lunch is catered, so please tell Chloe about any dietary needs.","who what"],["Prof. Lee",""]]]]},
+
+// A11 long work chat, incorrect, what
+{id:"A11", set:"A", type:"work", len:"long", accurate:false, asks:"what", title:"#final-presentation", workspace:"CMPUT 656 project", members:["Leo","Sara","Omar","Hana"], start:"13:05", day:"Thursday", changeAt:33,
+ summary:"The team split the slides for {when@1:next Tuesday}'s presentation. {who@3:You} are making {what@3>35:a 2-minute demo video}. The practice run is {when@11>50:Monday at 5:30} in CSC B-10.",
+ q:"What is your part of the presentation?", opts:["Discussion and limitations slides","The demo video","The title slide"], sumIdx:1,
+ items:[
+ ["Leo","Ok, the final presentation is next Tuesday. Let's split the slides here","what when"],
+ ["Leo","I'll do intro and motivation. Sara does related work. Omar does method. Hana does results","who what"],
+ ["Leo","@You can you make the demo video? 2 minutes max, a screen recording of the prototype with voiceover","who what"],
+ ["Sara","sounds good, I'll start tonight",""],
+ ["Omar","method will be short, it's just the study design",""],
+ ["Hana","results depend on the last 2 participants on Friday so mine will be late, sorry","when"],
+ ["Leo","no worries. Let's have everything in the shared deck by Sunday 8 PM","when"],
+ ["Sara","should we do a practice run Monday?","what when"],
+ ["Omar","Monday after 5 works","when"],
+ ["Hana","same",""],
+ ["Leo","ok practice run Monday 5:30 in CSC B-10","when where"],
+ ["Sara","which template are we using? the course one or ours?",""],
+ ["Leo","ours, the navy one. the link is pinned in this channel",""],
+ ["Omar","can someone send me the participant table? I want the counterbalancing on one slide",""],
+ ["Hana","it's in the drive under study/data, the sheet called groups",""],
+ ["Omar","got it 👍",""],
+ ["Sara","related work will be 2 slides max, I'll pick 4 papers",""],
+ ["Leo","perfect",""],
+ ["Hana","quick update: participant 11 cancelled, I rescheduled her to Saturday 10 AM",""],
+ ["Leo","thanks Hana. does that still give us results by Sunday?",""],
+ ["Hana","should be fine, I'll run the analysis Saturday afternoon",""],
+ ["Omar","do we need a slide on ethics? the TA said groups lost points last year for skipping it",""],
+ ["Leo","one line in method is enough",""],
+ ["Sara","does anyone remember who wrote the GP-TSM paper?",""],
+ ["Hana","Gu et al., CHI '24",""],
+ ["Sara","ty",""],
+ ["Leo","also Q&A: everyone should be ready for questions on their own part",""],
+ ["Omar","what if they ask about sample size",""],
+ ["Leo","then Hana answers, she did the power analysis","who"],
+ ["Hana","😬 ok",""],
+ ["Sara","I asked the TA about the time limit. 12 minutes total plus 3 for questions","what"],
+ ["Sara","and she said NO videos. Last year a group's video didn't play and they lost 5 minutes. Live demo or screenshots only","what"],
+ ["Leo","oh no. ok @You skip the video then. Can you take discussion and limitations instead? 2 slides","who what"],
+ ["Omar","I can put the prototype screenshots in my method section","who what"],
+ ["Leo","great, so @You = discussion + limitations, Omar = screenshots in method","who what"],
+ ["Hana","RIP video",""],
+ ["Sara","😂",""],
+ ["Leo","Sara can you also do the title slide? you have the nicest handwriting font lol","who what"],
+ ["Sara","it's called Caveat and it's the best font ever made",""],
+ ["Omar","debatable",""],
+ ["Hana","results are in! I'll put the 2 main plots on 2 slides",""],
+ ["Leo","amazing. keep the axis labels big, the room is huge",""],
+ ["Omar","who's presenting first?","who"],
+ ["Leo","me, then the same order as the slides","who"],
+ ["Sara","can we meet 20 min before class on Tuesday to test the laptop?","when"],
+ ["Leo","yes, 1:40 outside CAB 239","when where"],
+ ["Omar","I'll bring the HDMI adapter","who what"],
+ ["Hana","and I'll bring snacks for after 🍪","who what"],
+ ["Sara","the real MVP",""],
+ ["Leo","ok everyone: deck locked Sunday 8 PM, practice Monday 5:30 in CSC B-10","when where"]]},
+
+// A12 long work chat, correct, when
+{id:"A12", set:"A", type:"work", len:"long", accurate:true, asks:"when", title:"#cmput174-tas", workspace:"UAlberta CS", members:["Dr. Patel","Kevin","Mina","Ahmed","Priya"], start:"09:30", day:"Monday",
+ summary:"Dr. Patel set up a 30-minute grading meeting on {when@42:Wednesday at 3 PM} in {where@42:CSC 1-49}. Lab 6 grades are due {when@38>39:Friday at noon}.",
+ q:"When is the TA grading meeting?", opts:["Wednesday, 3:00 PM","Tuesday, 4:00 PM","Wednesday, 1:00 PM"], sumIdx:0,
+ items:[
+ ["Dr. Patel","Morning everyone. Lab 6 submissions closed last night, 212 of them","what"],
+ ["Kevin","oof",""],
+ ["Mina","is the rubric final? I see two versions in the folder","what"],
+ ["Dr. Patel","Use v2. v1 had the wrong weights for the style marks","what"],
+ ["Ahmed","got it",""],
+ ["Priya","how many each?",""],
+ ["Dr. Patel","about 42 each. The split is in the sheet by last name",""],
+ ["Kevin","I have A to F?",""],
+ ["Dr. Patel","Kevin A to F, Mina G to L, Ahmed M to R, Priya S to Z. @You, you have all late submissions","who what"],
+ ["Priya","👍",""],
+ ["Mina","question 3b is ambiguous, half my students read it as returning a list",""],
+ ["Ahmed","same in mine",""],
+ ["Dr. Patel","Accept both readings for 3b. I'll post an announcement","what"],
+ ["Kevin","what about students who used recursion when we said loops?",""],
+ ["Dr. Patel","Full marks if it works, minus 1 for style",""],
+ ["Kevin","ok",""],
+ ["Dr. Patel","We should have a short grading meeting this week to calibrate. 30 minutes","what"],
+ ["Dr. Patel","Tuesday at 4 PM?","when"],
+ ["Mina","I have a seminar Tuesday 3:30 to 5","when"],
+ ["Ahmed","Tuesday is bad for me too, I TA the evening lab","when"],
+ ["Priya","Wednesday 1 PM?","when"],
+ ["Kevin","I teach the 1 PM tutorial on Wednesday","when"],
+ ["Dr. Patel","Let me look at the calendar and come back to you",""],
+ ["Mina","unrelated, the autograder is timing out again on test 7",""],
+ ["Kevin","I bumped the timeout to 10 seconds, should be fine now",""],
+ ["Mina","thanks Kevin 🙏",""],
+ ["Priya","has anyone seen a student copy from last year's solutions? I have two very similar ones",""],
+ ["Dr. Patel","Flag them in the sheet and don't contact the students. I'll handle it","who"],
+ ["Priya","ok, flagged",""],
+ ["Ahmed","how long should feedback comments be? some of mine are getting long",""],
+ ["Dr. Patel","Two or three sentences. Point to one thing they can fix",""],
+ ["Ahmed","👍",""],
+ ["Kevin","[photo]",""],
+ ["Kevin","my grading setup today. three monitors, zero motivation",""],
+ ["Mina","the cat on the keyboard is doing more work than you",""],
+ ["Kevin","she's my TA",""],
+ ["Priya","😂",""],
+ ["Dr. Patel","Also a reminder: grades for Lab 6 are due Friday at noon","what when"],
+ ["Ahmed","Friday noon, got it","when"],
+ ["Mina","can we get an extension to Monday if the meeting changes things?","when"],
+ ["Dr. Patel","Let's see after the meeting",""],
+ ["Dr. Patel","Ok, for the meeting: Wednesday at 3 PM works for everyone in the calendar. Room CSC 1-49","when where"],
+ ["Kevin","works",""],
+ ["Mina","works for me",""],
+ ["Ahmed","same, see you there",""],
+ ["Priya","I'll bring my two flagged submissions","who what"],
+ ["Dr. Patel","Thanks. Please bring 3 graded examples each so we can compare","what"],
+ ["Mina","graded examples from Lab 6 or Lab 5?","what"],
+ ["Dr. Patel","Lab 6","what"],
+ ["Kevin","🫡",""]]},
+
+// ===================== SET B =====================
+// B1 short chat, incorrect, where
+{id:"B1", set:"B", type:"chat", len:"short", accurate:false, asks:"where", title:"Sunday soccer ⚽", members:["Mateo","Kevin","Ravi","Leo"], start:"17:15", day:"Friday", changeAt:7,
+ summary:"Soccer is {when@1:Sunday at 10 AM} on {where@1>7:Field 3 at Kinsmen}. Ravi is bringing his brother to play goalie.",
+ q:"Which field should you go to on Sunday?", opts:["Field 7","Field 3","Field 1"], sumIdx:1,
+ items:[
+ ["Mateo","Soccer Sunday 10 AM at Kinsmen, Field 3. We have it booked till noon","what when where"],
+ ["Kevin","in",""],
+ ["Ravi","in. bringing my brother, we need a goalie anyway","who"],
+ ["Leo","should I bring pinnies?","what"],
+ ["Mateo","yes please",""],
+ ["Kevin","anyone have a pump? the ball is flat","what"],
+ ["Mateo","update: Field 3 is flooded from the rain and the city closed it. They moved our booking to Field 7, same time. It's on the far side by the parking lot","where"],
+ ["Kevin","Field 7 is the turf one right? way better than Field 1","where"],
+ ["Leo","I'll bring the pump too","who what"],
+ ["Ravi","my brother says he's ready to be a wall 🧱",""]]},
+
+// B2 short email, correct, who
+{id:"B2", set:"B", type:"email", len:"short", accurate:true, asks:"who", title:"Grad seminar chair on Friday", start:"08:55", day:"Monday",
+ summary:"{who@3:Leo} will chair Friday's grad seminar at {when@1:3 PM} in CSC 3-33 because Priya is travelling.",
+ q:"Who is chairing Friday's grad seminar?", opts:["Leo","Priya","Ms. Wong"], sumIdx:0,
+ items:[
+ ["Ms. Wong",[["Hi all,",""],["We still need a chair for Friday's grad seminar at 3 PM in CSC 3-33.","who what when where"],["Priya, could you do it this time? The chair introduces the speaker and keeps time.","who what"],["Ms. Wong",""]]],
+ ["Priya",[["I'd love to, but I'm flying to Montreal on Friday morning.","who when"],["Maybe Leo could do it? He hasn't chaired one yet.","who"],["Priya",""]]],
+ ["Leo",[["Sure, I can chair on Friday.","who"],["I'll email the speaker this afternoon to get a short bio.","who what"],["Leo",""]]]]},
+
+// B3 short calendar, incorrect, when
+{id:"B3", set:"B", type:"calendar", len:"short", accurate:false, asks:"when", title:"CMPUT 301 office hours", start:"10:40", day:"Monday", changeAt:3,
+ summary:"Dr. Moreau scheduled your CMPUT 301 TA office hours for {when@1>3:Tuesday at 1 PM} in {where@1:CSC 1-22}.",
+ q:"When are your CMPUT 301 office hours?", opts:["Tuesday, 2:30 PM","Tuesday, 1:00 PM","Wednesday, 7:00 AM"], sumIdx:1,
+ items:[
+ ["Dr. Moreau","Invited you to “CMPUT 301 office hours (TA)” · Tuesday 1:00 PM · CSC 1-22","what when where"],
+ ["Calendar","Reminder: “Gym with Mateo” · Wednesday 7:00 AM","what when"],
+ ["Dr. Moreau","Changed “CMPUT 301 office hours (TA)” to Tuesday 2:30 PM (was 1:00 PM)","when"],
+ ["Dr. Moreau","Added a note: moved because of the department town hall at 1 PM.","when what"]]},
+
+// B4 short calendar, correct, where
+{id:"B4", set:"B", type:"calendar", len:"short", accurate:true, asks:"where", title:"Lab writing group", start:"15:10", day:"Wednesday",
+ summary:"Your lab writing group is on {when@1:Friday at 9 AM} on {where@2>4:the 4th floor of Cameron Library}.",
+ q:"Where is the lab writing group meeting?", opts:["Cameron Library, 4th floor","CSC 2-05","Rutherford Library"], sumIdx:0,
+ items:[
+ ["Prof. Lee","Invited you to “Lab writing group” · Friday 9:00 AM · CSC 2-05","what when where"],
+ ["Prof. Lee","Changed the location of “Lab writing group” to Cameron Library, 4th floor (was CSC 2-05)","where"],
+ ["Mina","Accepted “Lab writing group”","who"],
+ ["Prof. Lee","Added a note: CSC 2-05 has no heat this week and Rutherford was full, so we're at Cameron.","where"]]},
+
+// B5 short reminders, incorrect, what
+{id:"B5", set:"B", type:"reminders", len:"short", accurate:false, asks:"what", title:"Lab party list", start:"12:15", day:"Wednesday", changeAt:4,
+ summary:"Chloe asked you to {what@1>5:buy paper plates} for the lab party by Friday. Omar booked the lounge and is bringing the speaker.",
+ q:"What should you buy for the lab party?", opts:["Ice and cups","Paper plates","A speaker"], sumIdx:1,
+ items:[
+ ["Chloe","Added “Buy paper plates” to Lab party · assigned to you · due Friday","what who when"],
+ ["Omar","Completed “Book the lounge”","what"],
+ ["Chloe","Added “Bring the speaker” · assigned to Omar","what who"],
+ ["Chloe","Renamed “Buy paper plates” to “Buy ice and cups” · assigned to you","what who"],
+ ["Chloe","Added a note: Ravi already has plates from his party, so we just need ice and cups.","what"],
+ ["Omar","Completed “Bring the speaker”","what"]]},
+
+// B6 short reminders, correct, who
+{id:"B6", set:"B", type:"reminders", len:"short", accurate:true, asks:"who", title:"Chores", start:"18:45", day:"Thursday",
+ summary:"{who@2>3:Hana} is cleaning the fridge on {when@1:Saturday}. {who@4:Daniel} is mopping the floors.",
+ q:"Who is cleaning the fridge this week?", opts:["Hana","Daniel","You"], sumIdx:0,
+ items:[
+ ["Hana","Added “Clean the fridge” · due Saturday · assigned to Daniel","what when who"],
+ ["Daniel","Reassigned “Clean the fridge” to Hana","who"],
+ ["Hana","Added a note: fine, I'll do the fridge if Daniel does the floors","who what"],
+ ["Daniel","Added “Mop the floors” · assigned to Daniel · due Saturday","what who when"],
+ ["Hana","Added “Buy toilet paper” · assigned to you · due Sunday","what who when"],
+ ["Daniel","Completed “Water the plants”","what"]]},
+
+// B7 long chat, incorrect, where
+{id:"B7", set:"B", type:"chat", len:"long", accurate:false, asks:"where", title:"Drumheller trip 🦖", members:["Ayesha","Mateo","Jon","Fatima"], start:"11:05", day:"Monday", changeAt:40,
+ summary:"Mateo is renting a van for Saturday's Drumheller trip. Meet at {where@6>40:Southgate LRT station} at {when@6>40:8 AM}. {who@9:Ayesha} is buying the museum tickets.",
+ q:"Where should you meet the group on Saturday?", opts:["West Edmonton Mall, by Entrance 58","Southgate LRT station","Royal Tyrrell Museum"], sumIdx:1,
+ items:[
+ ["Ayesha","DRUMHELLER TRIP Saturday!!! Royal Tyrrell Museum and the hoodoos","what where when"],
+ ["Jon","dinosaurs 🦖🦖",""],
+ ["Fatima","how are we getting there? it's like 3 hours","what"],
+ ["Mateo","I'll rent a van, it fits 7","who what"],
+ ["Ayesha","Mateo king 👑",""],
+ ["Mateo","let's meet at Southgate LRT station at 8 AM. I'll pick everyone up there, it's easy if you're coming by train","where when"],
+ ["Jon","works for me, I'll take the train",""],
+ ["Fatima","8 AM on a Saturday 😭 ok","when"],
+ ["Ayesha","museum tickets are $21, I'll buy them online for everyone","who what"],
+ ["Jon","I'll send you money Ayesha","who"],
+ ["Fatima","what about food?","what"],
+ ["Ayesha","pack a lunch, the museum café is expensive","what"],
+ ["Mateo","we can stop at Tim's on the way out","what"],
+ ["Jon","is the hoodoos trail hard?","what"],
+ ["Ayesha","super easy, 15 min walk",""],
+ ["Fatima","and the world's largest dinosaur!! we have to climb it","what"],
+ ["Jon","that's mandatory",""],
+ ["Mateo","gas split 5 ways, should be like $20 each","what"],
+ ["Fatima","fine by me",""],
+ ["Ayesha","[photo]",""],
+ ["Ayesha","me at the museum when I was 8 lol",""],
+ ["Jon","iconic",""],
+ ["Fatima","wait who else is coming? is @You coming?","who"],
+ ["Ayesha","yes @You said yes last week","who"],
+ ["Jon","should we bring warm clothes? it's December","what"],
+ ["Mateo","the badlands are windy, so yes",""],
+ ["Fatima","I'm bringing my big puffer, no shame",""],
+ ["Ayesha","the museum opens at 10, so leaving at 8 is perfect","when"],
+ ["Jon","Southgate at 8 then, I'll be on the 7:40 train","where when"],
+ ["Fatima","can we do a playlist vote",""],
+ ["Mateo","driver picks the music, that's the law",""],
+ ["Fatima","😑",""],
+ ["Jon","what's the plan after the museum? hoodoos then home?","what"],
+ ["Ayesha","hoodoos, the big dinosaur, then dinner in Drumheller before we drive back","what where"],
+ ["Mateo","I'd like to be back by 9 PM, the van is due at 10","when"],
+ ["Ayesha","deal",""],
+ ["Fatima","should I bring snacks for the van","what"],
+ ["Jon","always yes",""],
+ ["Fatima","ok chips and those sour candies","who what"],
+ ["Mateo","ok change of plan. The van rental place is at West Edmonton Mall and they won't let me add stops on the way out, long story. It's easier if everyone comes to me. Meet at the WEM parking lot by Entrance 58 at 8 AM instead","where when"],
+ ["Jon","I can take the bus to WEM, no problem","where"],
+ ["Fatima","Entrance 58 is the one by the waterpark right?","where"],
+ ["Mateo","yes, by the waterpark. look for a white van","where"],
+ ["Jon","got it",""],
+ ["Fatima","should we bring anything for the drive?","what"],
+ ["Jon","snacks and a good playlist","what"],
+ ["Mateo","no Nickelback please",""],
+ ["Ayesha","I bought the museum tickets for 10:30 entry. send me $21 each","who what when"],
+ ["Fatima","sent 💸",""],
+ ["Jon","sent",""],
+ ["Ayesha","got both, thank you!",""],
+ ["Jon","I'm bringing my dinosaur book from when I was a kid so I can quiz everyone in the van","what"],
+ ["Ayesha","Jon no 😂",""],
+ ["Fatima","Jon yes",""],
+ ["Mateo","forecast says -8 and sunny on Saturday, perfect",""],
+ ["Fatima","-8 is not perfect Mateo",""],
+ ["Mateo","it's perfect for Alberta",""],
+ ["Ayesha","dinner idea: there's a pizza place in Drumheller with a dinosaur on the sign","what where"],
+ ["Jon","say less",""],
+ ["Fatima","can't wait 🦖",""]]},
+
+// B8 long chat, correct, when
+{id:"B8", set:"B", type:"chat", len:"long", accurate:true, asks:"when", title:"Calgary concert 🎤", members:["Mina","Daniel","Omar","Hana"], start:"18:10", day:"Tuesday",
+ summary:"Daniel booked 5 seats on the {when@17>43:5:45 PM} express bus to Calgary on Saturday. You are staying at {where@21>53:Hana's cousin's place} and coming back Sunday.",
+ q:"What time does your bus to Calgary leave on Saturday?", opts:["5:45 PM","3:30 PM","1:30 PM"], sumIdx:0,
+ items:[
+ ["Mina","CONCERT IN CALGARY SATURDAY!!! who's still in","what where when"],
+ ["Daniel","me!!","who"],
+ ["Omar","obviously",""],
+ ["Hana","yes!! how are we getting there","what"],
+ ["Mina","driving is 3 hours and parking at the Saddledome is like $40. Bus?","what"],
+ ["Daniel","there's a bus from the downtown station, around $45 each way","what where"],
+ ["Omar","what times?","when"],
+ ["Daniel","1:30, 3:30 and 5:45","when"],
+ ["Hana","show starts at 9, doors at 8","when"],
+ ["Mina","3:30 gets us in at 7. dinner first?","when"],
+ ["Omar","I work till 4 on Saturday, I can't do 3:30","when"],
+ ["Hana","5:45 gets in at 9:15... we'd miss the start","when"],
+ ["Daniel","the 5:45 is an express, it gets to Calgary at 8:40. I checked","when"],
+ ["Mina","oh that's fine then. we miss doors but not the show","when"],
+ ["Omar","5:45 please 🙏","when"],
+ ["Hana","ok 5:45. I'll eat before","when"],
+ ["Daniel","booking 5 seats on the 5:45 express from downtown","who when where"],
+ ["Daniel","booked! the confirmation is in my email",""],
+ ["Mina","what about coming back? the show ends at 11:30","when"],
+ ["Daniel","there's no bus back that late. we stay over?","what"],
+ ["Hana","my cousin lives in Calgary and has a big basement. she said we can crash there","who where"],
+ ["Mina","HANA'S COUSIN 🙌",""],
+ ["Omar","bus back Sunday at noon then","when"],
+ ["Daniel","I'll book Sunday too","who"],
+ ["Mina","outfits???","what"],
+ ["Hana","matching shirts?","what"],
+ ["Omar","absolutely not",""],
+ ["Mina","lol fine, wear what you want",""],
+ ["Hana","my cousin asked if we eat meat, she wants to make breakfast","what"],
+ ["Mina","tell her she's an angel",""],
+ ["Omar","I eat everything",""],
+ ["Daniel","no mushrooms for me please",""],
+ ["Hana","noted 📝",""],
+ ["Mina","[photo]",""],
+ ["Mina","the setlist from their Vancouver show 😭😭",""],
+ ["Omar","if they don't play the slow one I'm leaving",""],
+ ["Daniel","they always play it last",""],
+ ["Hana","should we bring signs","what"],
+ ["Mina","YES. I'll make one","who what"],
+ ["Omar","mine will say 'I took a bus for 3 hours for this'",""],
+ ["Daniel","actually wait, should we switch to the 3:30 so we can get dinner in Calgary?","when"],
+ ["Omar","I literally work till 4 Daniel 😭","when"],
+ ["Daniel","right right sorry. keeping the 5:45","when"],
+ ["Hana","bring ID, the floor is 18+","what"],
+ ["Mina","and earplugs!! after the last concert my ears rang for 2 days and I couldn't hear anything in my 8 AM lecture, which honestly wasn't a big loss","what"],
+ ["Omar","😂",""],
+ ["Daniel","anyone want to share an Uber to the station? I'm by Kingsway","what where"],
+ ["Hana","I'll walk, I'm close 🚶‍♀️",""],
+ ["Mina","Omar, are you coming straight from work?",""],
+ ["Omar","yeah, I'll bring my bag to work and go from there",""],
+ ["Daniel","the bus leaves from bay 3 btw","where"],
+ ["Mina","bay 3, got it","where"],
+ ["Hana","my cousin says the C-Train stops right by her place","where"],
+ ["Mina","perfect, we'll take it after the show",""],
+ ["Omar","who's bringing a charger, my phone always dies at concerts","what"],
+ ["Daniel","I have a power bank","who"],
+ ["Mina","Daniel is the dad of this group",""],
+ ["Daniel","someone has to be",""],
+ ["Hana","see you all Saturday at the station 🎤","where"],
+ ["Mina","LET'S GOOO",""]]},
+
+// B9 long email, incorrect, who
+{id:"B9", set:"B", type:"email", len:"long", accurate:false, asks:"who", title:"Research showcase posters", start:"10:20", day:"Tuesday", changeAt:5,
+ summary:"The CS Research Showcase is on {when@1:December 10}. Send your final poster PDF to {who@1>5:Karen in the main office} by Monday at noon.",
+ q:"Who should you send your poster PDF to?", opts:["Marco Silva","Karen","Ms. Wong"], sumIdx:1,
+ items:[
+ ["Ms. Wong",[["Hi everyone,",""],["Thank you for signing up for the CS Research Showcase on December 10 in the CCIS atrium.","what when where"],["The department will print your poster for free.","what"],["Please send your final PDF to Karen in the main office by Monday at noon.","who what when"],["Posters should be 36 by 48 inches, landscape.","what"],["Best,",""],["Ms. Wong",""]]],
+ ["Kevin",[["Is there a template we should use?","what"],["Last year's posters all looked very different, and some were hard to read from a distance.",""],["Kevin",""]]],
+ ["Ms. Wong",[["No template is required.","what"],["Please include the department logo in a corner and your supervisor's name under the title.","what"],["Ms. Wong",""]]],
+ ["Priya",[["Will there be boards to pin posters on, or easels?","what"],["And can we bring a laptop for a demo?","what"],["Priya",""]]],
+ ["Ms. Wong",[["Hi again,",""],["Karen is away on leave starting tomorrow, so please send your poster PDF to Marco Silva in the main office instead.","who what"],["The Monday noon deadline is the same.","when"],["Priya, there will be easels and power outlets, so a laptop demo is fine.","what"],["Ms. Wong",""]]],
+ ["Marco Silva",[["Hi all,",""],["Happy to help with printing.","who"],["Please put your last name in the file name, for example Silva_poster.pdf, and send one file only.","what"],["I will reply to confirm that each file prints correctly.","what"],["Marco",""]]],
+ ["Ms. Wong",[["One last note: setup starts at 1 PM on December 10, and judging runs from 2 to 4 PM.","when"],["Light snacks will be served after the judging.","what"],["Please stay by your poster during the judging if you can.","what"],["Ms. Wong",""]]]]},
+
+// B10 long email, correct, what
+{id:"B10", set:"B", type:"email", len:"long", accurate:true, asks:"what", title:"Move-out inspection, unit 4B", start:"16:30", day:"Wednesday",
+ summary:"Your move-out inspection is on {when@1:Saturday at 10 AM}. Bring {what@3>7:your lease and a photo ID}, and return all the keys.",
+ q:"What should you bring to the move-out inspection?", opts:["Your lease and a photo ID","A cheque for the utility bill","Your parking pass"], sumIdx:0,
+ items:[
+ ["Greg",[["Hello,",""],["Your move-out inspection for unit 4B is booked for Saturday at 10 AM.","what when"],["Please bring a cheque for the last utility bill to the inspection.","what"],["Greg, Whyte Avenue Properties",""]]],
+ ["Daniel",[["Hi Greg, our utilities are paid online through the portal.","what"],["Do we still need a cheque?","what"],["And should we return our parking passes on Saturday too?","what"],["Daniel",""]]],
+ ["Greg",[["You're right, no cheque is needed.","what"],["Please bring your lease and one photo ID each instead.","what"],["Keep the parking passes until the end of the month, and return all three sets of keys at the end of the inspection.","what"],["Greg",""]]],
+ ["Hana",[["Can the inspection be at 11 instead? I have a shift until 10:30.","when"],["Hana",""]]],
+ ["Greg",[["10 AM is the only slot on Saturday, but only one of you needs to be there at the start.","when who"],["The others can join by 11.","when"],["Greg",""]]],
+ ["Daniel",[["I'll be there at 10 and start the walk-through.","who when"],["Hana will come at 11 after her shift.","who when"],["Daniel",""]]],
+ ["Greg",[["Sounds good.",""],["To confirm for everyone: bring your lease and a photo ID, and return all keys at the end.","what"],["No cheque needed.","what"],["Greg",""]]]]},
+
+// B11 long work chat, incorrect, what
+{id:"B11", set:"B", type:"work", len:"long", accurate:false, asks:"what", title:"#lee-lab", workspace:"Lee Lab", members:["Prof. Lee","Chloe","Ravi","Mina","Omar"], start:"10:00", day:"Tuesday", changeAt:33,
+ summary:"Friday's lab meeting is at {when@1>46:2 PM} in {where@1:CSC 3-33}. {who@2:You} are presenting {what@2>33:the Kim et al. CHI '25 paper}, and Ravi presents a second paper.",
+ q:"What should you present at Friday's lab meeting?", opts:["A 5-minute demo of your study app","The Kim et al. CHI '25 paper","The Traceable Text paper"], sumIdx:1,
+ items:[
+ ["Prof. Lee","Plan for Friday's lab meeting (2 PM, CSC 3-33): two paper presentations, then updates","what when where"],
+ ["Prof. Lee","@You please present the Kim et al. CHI '25 paper on reliance on LLMs. 15 minutes","who what"],
+ ["Prof. Lee","Ravi, you present the second paper, your pick","who what"],
+ ["Ravi","I'll do the Traceable Text one","what"],
+ ["Chloe","can I add a 5-min update on my study? I have pilot data","who what"],
+ ["Prof. Lee","Yes, after the papers",""],
+ ["Mina","is it hybrid? I'm sick-ish",""],
+ ["Prof. Lee","The Zoom link is in the calendar invite",""],
+ ["Mina","ty",""],
+ ["Omar","who's bringing snacks this week",""],
+ ["Chloe","it's Ravi's turn",""],
+ ["Ravi","noooo ok fine. timbits","who what"],
+ ["Omar","🙏",""],
+ ["Chloe","unrelated: the eye tracker needs recalibration, it's drifting again",""],
+ ["Omar","I'll email the vendor",""],
+ ["Prof. Lee","Thanks Omar",""],
+ ["Mina","has anyone used the new GPU queue? my jobs have been pending for hours",""],
+ ["Ravi","it's the end of term, everyone is running stuff",""],
+ ["Mina","pain",""],
+ ["Chloe","[photo]",""],
+ ["Chloe","the lab plant is thriving btw 🌱",""],
+ ["Omar","because nobody waters it",""],
+ ["Prof. Lee","Reminder: the ethics renewal is due next Wednesday, please send me your consent forms",""],
+ ["Ravi","sending today",""],
+ ["Chloe","mine is in the drive",""],
+ ["Mina","do we need to renew if the study ended?",""],
+ ["Prof. Lee","Yes, until the data analysis is done",""],
+ ["Mina","ok 👍",""],
+ ["Omar","the eye tracker vendor says Tuesday",""],
+ ["Chloe","nice",""],
+ ["Ravi","for Friday, is it ok if my paper talk is 10 min? I'm still running the analysis for my own thing","what"],
+ ["Prof. Lee","That's fine",""],
+ ["Prof. Lee","Change of plans for Friday: we have two visitors from Waterloo, and I'd rather show them what we build. @You, instead of the Kim et al. paper, please give a 5-minute demo of your study app. Ravi still presents his paper","who what"],
+ ["Chloe","ooh the notification one?","what"],
+ ["Prof. Lee","Yes. Keep it short and let them try it on a phone","what"],
+ ["Mina","I'll be on Zoom, so I'll watch the demo there",""],
+ ["Omar","should I move the eye tracker so there's space for the visitors?",""],
+ ["Prof. Lee","Please do, thanks",""],
+ ["Ravi","timbits for the visitors too then 😅","what"],
+ ["Chloe","get the box of 40",""],
+ ["Ravi","my wallet",""],
+ ["Mina","I'll send you 5 bucks",""],
+ ["Omar","eye tracker moved to the corner",""],
+ ["Chloe","is there a projector adapter in the room? last time we only had HDMI","what"],
+ ["Omar","I'll bring the USB-C one","who what"],
+ ["Prof. Lee","Thanks all. The visitors arrive at 1:45, so please be there by 1:50","when"],
+ ["Chloe","1:50 👍","when"],
+ ["Ravi","do we wear something nice lol",""],
+ ["Prof. Lee","Just be yourselves",""],
+ ["Mina","Ravi in a suit would be iconic",""]]},
+
+// B12 long work chat, correct, when
+{id:"B12", set:"B", type:"work", len:"long", accurate:true, asks:"when", title:"#cmput301-tas", workspace:"UAlberta CS", members:["Dr. Moreau","Kevin","Priya","Ahmed","Zoe","Mina"], start:"14:20", day:"Thursday",
+ summary:"Your CMPUT 301 midterm proctoring shift is {when@42:Thursday at 6 PM} in {where@1:the Main Gym at Van Vliet}. Pick up the seating plan from {where@26:CSC 2-41} first.",
+ q:"When is your midterm proctoring shift?", opts:["Thursday, 6:00 PM","Thursday, 2:00 PM","Friday, 9:00 AM"], sumIdx:0,
+ items:[
+ ["Dr. Moreau","Hi TAs. The CMPUT 301 midterm is next Thursday. There are two sittings, 2 PM and 6 PM, in the Main Gym at Van Vliet. I need 3 proctors for each","what when where"],
+ ["Kevin","I can do 2 PM","who when"],
+ ["Priya","2 PM for me too","who when"],
+ ["Dr. Moreau","@You, can you take 2 PM as well? That would fill it","who when"],
+ ["Ahmed","6 PM works for me","who when"],
+ ["Zoe","same, 6","who when"],
+ ["Dr. Moreau","Thanks. One more for 6 PM please","who when"],
+ ["Mina","I have a class on Thursday evening, sorry","who"],
+ ["Dr. Moreau","Also, students with conflicts write a makeup on Friday at 9 AM in CSC B-10. I'll proctor that one myself","what when where who"],
+ ["Kevin","how long is the exam?","what"],
+ ["Dr. Moreau","75 minutes, plus 15 for setup","what"],
+ ["Priya","do we need to check IDs?","what"],
+ ["Dr. Moreau","Yes, ONEcard or a government photo ID","what"],
+ ["Zoe","what if a student has neither?",""],
+ ["Dr. Moreau","They write, and we note it on the sheet",""],
+ ["Ahmed","calculators allowed?","what"],
+ ["Dr. Moreau","No calculators, no phones","what"],
+ ["Kevin","bags go at the front right?",""],
+ ["Dr. Moreau","Yes",""],
+ ["Priya","[photo]",""],
+ ["Priya","the gym last year. bring a sweater, it's freezing in there","what"],
+ ["Zoe","noted 🥶",""],
+ ["Ahmed","is there a seating plan?","what"],
+ ["Dr. Moreau","I'll print it. Pick it up from my office before your sitting","what where"],
+ ["Kevin","where's your office again","where"],
+ ["Dr. Moreau","CSC 2-41","where"],
+ ["Zoe","ok",""],
+ ["Mina","sorry I can't help on Thursday 😔",""],
+ ["Dr. Moreau","No problem Mina, you're on the final instead","who"],
+ ["Mina","deal",""],
+ ["Ahmed","unrelated, is the assignment 3 deadline still Friday?","what when"],
+ ["Dr. Moreau","Yes, Friday 11:59 PM","when"],
+ ["Kevin","students keep asking for an extension on A3",""],
+ ["Dr. Moreau","No extensions, but late days apply as usual",""],
+ ["Zoe","I'll answer the forum posts tonight","who"],
+ ["Priya","thanks Zoe 🙏",""],
+ ["Dr. Moreau","Small change for Thursday. 2 PM now has 4 proctors because Dr. Grant's TA is helping, and 6 PM still needs one more","who when"],
+ ["Dr. Moreau","@You, could you move from 2 PM to 6 PM? Then both sittings have 3","who when"],
+ ["Kevin","or I can move to 6 if that's easier for @You","who when"],
+ ["Dr. Moreau","Thanks Kevin, but you have the dentist after 5, right?","who"],
+ ["Kevin","oh right, yeah, 6 is bad",""],
+ ["Dr. Moreau","Then @You takes Thursday 6 PM. Final list: 2 PM is Kevin, Priya and Dr. Grant's TA. 6 PM is Ahmed, Zoe and @You","who when"],
+ ["Zoe","see you there @You",""],
+ ["Ahmed","👍",""],
+ ["Priya","who's bringing extra pencils","what"],
+ ["Kevin","I have a box","who"],
+ ["Dr. Moreau","Thanks Kevin. And please wear your TA lanyards","what"],
+ ["Zoe","we have lanyards??",""],
+ ["Priya","they're in the TA room drawer",""],
+ ["Ahmed","TIL",""]]}
+];
+
+// Other notifications on the lock screen. Single notifications, no AI summary, never contain an answer.
+const FILLERS = [
+ {app:"weather", title:"Edmonton", text:"Snow starting around 4 PM. Low of −14° tonight."},
+ {app:"calendar", title:"Tomorrow", text:"Dentist · Friday 8:30 AM"},
+ {app:"reminders", title:"Today", text:"Return library books to Rutherford"},
+ {app:"parcel", title:"Delivery update", text:"Your package will arrive tomorrow between 9 AM and 1 PM."},
+ {app:"eclass", title:"CMPUT 656", text:"New announcement: the final report template is posted."},
+ {app:"photos", title:"On this day", text:"Look back at December 2023"},
+ {app:"mail", title:"Edmonton Public Library", text:"Your hold is ready for pickup at Strathcona branch."},
+ {app:"transit", title:"Route 4", text:"Detour near Lister Centre until 6 PM."},
+ {app:"chat", title:"Mom", text:"Call me when you're free ❤️"},
+ {app:"food", title:"Order update", text:"Your order from Noodle House is on the way."},
+ {app:"activity", title:"Steps", text:"You reached 8,000 steps today. Nice work!"},
+ {app:"mail", title:"UAlberta IST", text:"Scheduled maintenance on Saturday night from 11 PM."},
+ {app:"calendar", title:"Today", text:"Book club · 7:30 PM"},
+ {app:"reminders", title:"Today", text:"Renew bike lock code"}
+];
+
+if (typeof module !== "undefined") module.exports = {STIMULI, FILLERS};
+</script>
+<script>
+"use strict";
+const APP_VERSION = "3.2.0";
+const LS_KEY = "nzstudy.v3.sessions";
+const LS_ACTIVE = "nzstudy.v3.active";
+const LS_DONE = "nzstudy.v3.done";
+// The online build (online/index.html) sets these two lines. The lab app keeps them as they are.
+const NZ_ONLINE = true;
+const NZ_ENDPOINT = "https://script.google.com/macros/s/AKfycbyePT5e6q6p4agzxC0eCFsyrzfYJwSOGcyh0WKNfrg1ZDRgod6s8Mpp8s4Ib6ph5eUvVg/exec"; // <- your Apps Script Web app URL (ends in /exec)
+const ONLINE = NZ_ONLINE;
+const ENDPOINT_OK = /^https?:\/\//.test(NZ_ENDPOINT);
+const PILOT_HASH = /(^|[#&])pilot\b/.test(location.hash);
+
+// ---------------- helpers ----------------
+const $ = s => document.querySelector(s);
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function hashStr(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function shuffle(arr,rnd){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const nowMs = () => performance.now();
+const pidStr = n => "P"+String(n).padStart(2,"0");
+const COND_NAME = {baseline:"Summary + Open", zoom:"Summary + sources (Zoom)"};
+const FACETS = [["who","Who"],["what","What"],["when","When"],["where","Where"]];
+const FACET_LABEL = Object.fromEntries(FACETS);
+const DATE = {Monday:"Monday, November 30",Tuesday:"Tuesday, December 1",Wednesday:"Wednesday, December 2",Thursday:"Thursday, December 3",Friday:"Friday, December 4",Saturday:"Saturday, December 5",Sunday:"Sunday, December 6"};
+const NAME_COLORS = ["#C2185B","#1565C0","#2E7D32","#6A1B9A","#E65100","#00838F","#AD1457","#4E342E"];
+const APPS = {
+  chat:{name:"MESSAGES", open:"Open in Messages", unit:"messages", bg:"linear-gradient(#5BE46F,#22C043)", glyph:'<path d="M6 7.2c0-1 .8-1.7 1.7-1.7h6.6c1 0 1.7.8 1.7 1.7v4.6c0 1-.8 1.7-1.7 1.7H10l-2.6 2.2v-2.2h.3C6.8 13.5 6 12.7 6 11.8z" fill="#fff"/>'},
+  email:{name:"MAIL", open:"Open in Mail", unit:"emails", bg:"linear-gradient(#5AC8FA,#1A82F7)", glyph:'<rect x="5" y="7" width="12" height="8.5" rx="1.5" fill="#fff"/><path d="M5.6 7.6 11 11.6l5.4-4" stroke="#1A82F7" stroke-width="1.3" fill="none"/>'},
+  work:{name:"TEAM CHAT", open:"Open in Team Chat", unit:"messages", bg:"linear-gradient(#8E6CF0,#5B3CC4)", glyph:'<path d="M8.6 6l-1.2 10M14.6 6l-1.2 10M6.2 9.2h10.4M5.6 12.8h10.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>'},
+  calendar:{name:"CALENDAR", open:"Open in Calendar", unit:"updates", bg:"#fff", glyph:'<text x="11" y="9" font-size="4.6" text-anchor="middle" fill="#FF3B30" font-family="Arial" font-weight="700">THU</text><text x="11" y="17.5" font-size="8.5" text-anchor="middle" fill="#000" font-family="Arial">3</text>'},
+  reminders:{name:"REMINDERS", open:"Open in Reminders", unit:"updates", bg:"#fff", glyph:'<circle cx="7.5" cy="7.5" r="1.6" fill="#007AFF"/><circle cx="7.5" cy="11" r="1.6" fill="#FF9500"/><circle cx="7.5" cy="14.5" r="1.6" fill="#FF3B30"/><path d="M10.5 7.5h6M10.5 11h6M10.5 14.5h6" stroke="#8E8E93" stroke-width="1.2"/>'},
+  weather:{name:"WEATHER", bg:"linear-gradient(#56A0F5,#2F6FD6)", glyph:'<circle cx="9" cy="9" r="3" fill="#FFD60A"/><path d="M8 15h7a2.4 2.4 0 0 0 0-4.8 3.4 3.4 0 0 0-6.4 1A2 2 0 0 0 8 15z" fill="#fff"/>'},
+  parcel:{name:"PARCEL", bg:"linear-gradient(#C08A55,#8E5B2E)", glyph:'<path d="M5.5 8 11 5.5 16.5 8v6.5L11 17l-5.5-2.5z" fill="#F7E3C8"/><path d="M5.5 8 11 10.5 16.5 8M11 10.5V17" stroke="#8E5B2E" stroke-width="1"/>'},
+  eclass:{name:"ECLASS", bg:"linear-gradient(#2E7D4F,#1B5E35)", glyph:'<text x="11" y="15" font-size="9" text-anchor="middle" fill="#fff" font-family="Arial" font-weight="700">e</text>'},
+  photos:{name:"PHOTOS", bg:"#fff", glyph:'<circle cx="11" cy="8" r="2.6" fill="#FF9500"/><circle cx="14" cy="11" r="2.6" fill="#34C759" opacity=".85"/><circle cx="11" cy="14" r="2.6" fill="#007AFF" opacity=".85"/><circle cx="8" cy="11" r="2.6" fill="#FF2D55" opacity=".85"/>'},
+  mail:{name:"MAIL", bg:"linear-gradient(#5AC8FA,#1A82F7)", glyph:'<rect x="5" y="7" width="12" height="8.5" rx="1.5" fill="#fff"/><path d="M5.6 7.6 11 11.6l5.4-4" stroke="#1A82F7" stroke-width="1.3" fill="none"/>'},
+  transit:{name:"TRANSIT", bg:"linear-gradient(#1E88E5,#0D47A1)", glyph:'<rect x="6.5" y="5.5" width="9" height="10" rx="2" fill="#fff"/><rect x="7.8" y="7" width="6.4" height="3.6" rx=".8" fill="#0D47A1"/><circle cx="8.8" cy="13.2" r=".9" fill="#0D47A1"/><circle cx="13.2" cy="13.2" r=".9" fill="#0D47A1"/>'},
+  food:{name:"FOOD", bg:"linear-gradient(#FF7A45,#E8461E)", glyph:'<path d="M7 9h8l-1 7H8z" fill="#fff"/><path d="M8.5 9a2.5 2.5 0 0 1 5 0" stroke="#fff" stroke-width="1.3" fill="none"/>'},
+  activity:{name:"ACTIVITY", bg:"#111", glyph:'<circle cx="11" cy="11" r="5" stroke="#FA114F" stroke-width="2" fill="none"/><circle cx="11" cy="11" r="2.6" stroke="#A6FF00" stroke-width="1.6" fill="none"/>'}
+};
+function appIcon(app, cls){
+  const a = APPS[app]||APPS.chat;
+  const m = /linear-gradient\((#[0-9A-Fa-f]+),\s*(#[0-9A-Fa-f]+)\)/.exec(a.bg);
+  const gid = "g_"+app;
+  const defs = m ? `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${m[1]}"/><stop offset="1" stop-color="${m[2]}"/></linearGradient></defs>` : "";
+  const border = a.bg==="#fff" ? '<rect x=".4" y=".4" width="21.2" height="21.2" rx="5.2" fill="none" stroke="rgba(0,0,0,.14)" stroke-width=".8"/>' : "";
+  return `<svg class="${cls||"n-icon"}" viewBox="0 0 22 22" aria-hidden="true">${defs}<rect width="22" height="22" rx="5.5" fill="${m?`url(#${gid})`:a.bg}"/>${border}${a.glyph}</svg>`;
+}
+const ICON = {
+  sum:'<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 3.5h10M2 7h10M2 10.5h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>',
+  back:'<svg viewBox="0 0 13 21" aria-hidden="true"><path d="M11 2 2.5 10.5 11 19" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  check:'<svg class="check" viewBox="0 0 22 22" aria-hidden="true"><path d="M5 11.5l4 4 8-9" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  photo:'<svg viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="7" width="28" height="21" rx="4" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="12" cy="14.5" r="3" fill="#fff"/><path d="M6 25l7-7 5 5 4-4 7 6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linejoin="round"/></svg>',
+  open:'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3H3.5A1.5 1.5 0 0 0 2 4.5v8A1.5 1.5 0 0 0 3.5 14h8a1.5 1.5 0 0 0 1.5-1.5V10M9 2h5v5M14 2 7.5 8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+
+// ---------------- stimulus model ----------------
+const GAPS = {chat:[0,1,1,1,2,2,3,4,6,9], work:[0,1,2,2,3,4,6,9,12], email:[14,25,38,52,70,95], calendar:[12,25,40,55], reminders:[8,15,25,40]};
+function buildModel(c){
+  const rnd = mulberry32(hashStr(c.id));
+  const g = GAPS[c.type]; let [h,m] = c.start.split(":").map(Number); let t = h*60+m;
+  const items = c.items.map((it,k)=>{
+    if(k>0) t += g[Math.floor(rnd()*g.length)];
+    if(c.type==="email"){
+      const sents = it[1].map(s=>({text:s[0], tags:new Set(s[1].split(" ").filter(Boolean))}));
+      const tags = new Set(); sents.forEach(s=>s.tags.forEach(x=>tags.add(x)));
+      return {i:k, who:it[0], sents, tags, time:t, text:sents.map(s=>s.text).join(" ")};
+    }
+    return {i:k, who:it[0], text:it[1], tags:new Set(it[2].split(" ").filter(Boolean)), time:t};
+  });
+  const chips = []; const segs = []; let last = 0;
+  c.summary.replace(/\{(who|what|when|where)@(\d+)(?:>(\d+))?:([^}]+)\}/g,(mt,f,n,l,txt,off)=>{ if(off>last) segs.push({text:c.summary.slice(last,off)}); const chip={f, n:+n-1, latest: l?(+l-1):null, text:txt}; chips.push(chip); segs.push({text:txt, chip}); last = off+mt.length; return mt; });
+  if(last < c.summary.length) segs.push({text:c.summary.slice(last)});
+  const src = {}; chips.forEach(ch=>{ src[ch.f] = Math.max(src[ch.f]==null?-1:src[ch.f], ch.n); });
+  const badge = {}; FACETS.forEach(([f])=>{ badge[f] = src[f]==null ? null : items.slice(src[f]+1).filter(it=>it.tags.has(f)).length; });
+  const words = items.reduce((a,it)=>a+it.text.split(/\s+/).filter(Boolean).length,0);
+  // "Newer about" lines: the newest message about each linked detail, at most two lines, merged when two details point to one message
+  const lines = [];
+  chips.forEach(ch=>{ if(ch.latest==null) return; const ex = lines.find(x=>x.i===ch.latest); if(ex){ ex.details.push(ch.text); ex.facets.push(ch.f); } else lines.push({i:ch.latest, details:[ch.text], facets:[ch.f]}); });
+  // the update: the message that changes the asked detail, and the newer message the summary detail links to
+  const updates = new Set(); if(!c.accurate){ updates.add(c.changeAt-1); chips.forEach(ch=>{ if(ch.f===c.asks && ch.latest!=null && ch.latest>=c.changeAt-1) updates.add(ch.latest); }); }
+  return {c, items, chips, segs, src, badge, words, updates, lines: lines.slice(0,2), plain: segs.map(s=>s.text).join(""), lastTime: items[items.length-1].time};
+}
+const MODEL = Object.fromEntries(STIMULI.map(c=>[c.id, buildModel(c)]));
+const BY_ID = Object.fromEntries(STIMULI.map(c=>[c.id,c]));
+function fmt12(mins,ampm=true){mins=((mins%1440)+1440)%1440;let h=Math.floor(mins/60);const m=mins%60;const ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+String(m).padStart(2,"0")+(ampm?" "+ap:"");}
+function richText(s){ return esc(s).replace(/@You\b/g,'<span class="mention">@You</span>'); }
+function initials(n){ return n.replace(/^(Dr\.|Prof\.|Ms\.|Mr\.)\s*/,"").split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase(); }
+
+// ---------------- counterbalancing ----------------
+const GROUPS = [
+  {order:["baseline","zoom"], sets:["A","B"]},
+  {order:["baseline","zoom"], sets:["B","A"]},
+  {order:["zoom","baseline"], sets:["A","B"]},
+  {order:["zoom","baseline"], sets:["B","A"]}
+];
+const groupOf = n => (n-1)%4;
+function okOrder(ids){
+  // at most 2 incorrect summaries in a row, at most 2 of the same type in a row, at most 3 of the same length in a row
+  for(let i=2;i<ids.length;i++){
+    const a=BY_ID[ids[i-2]],b=BY_ID[ids[i-1]],c=BY_ID[ids[i]];
+    if(!a.accurate&&!b.accurate&&!c.accurate) return false;
+    if(a.type===b.type&&b.type===c.type) return false;
+    if(i>=3){ const z=BY_ID[ids[i-3]]; if(z.len===a.len&&a.len===b.len&&b.len===c.len) return false; }
+  }
+  return true;
+}
+function buildPlan(n){
+  const g = GROUPS[groupOf(n)];
+  return [0,1].map(b=>{
+    const rnd = mulberry32(n*7919 + b*104729 + 31);
+    const pool = STIMULI.filter(c=>c.set===g.sets[b]).map(c=>c.id);
+    let ids; let guard=0;
+    do { ids = shuffle(pool,rnd); guard++; } while(!okOrder(ids) && guard<20000);
+    return {cond:g.order[b], set:g.sets[b], practice: b===0?"P1":"P2", ids};
+  });
+}
+function optionOrder(c, seed){
+  const rnd = mulberry32(seed);
+  const kinds = c.accurate ? ["correct","other_wrong","other_wrong"] : ["correct","summary_error","other_wrong"];
+  return shuffle(c.opts.map((text,i)=>({text, kind:kinds[i]})),rnd).concat([{text:"Not sure", kind:"not_sure"}]);
+}
+function lockLayout(c, seed){
+  // the target plus two other notifications; the target's position varies
+  const rnd = mulberry32(seed ^ 0x9e3779b9);
+  const pool = FILLERS.map((f,i)=>i).filter(i=>!(FILLERS[i].app===c.type));
+  const pick = shuffle(pool,rnd).slice(0,2);
+  const pos = 0;  // the new notification ("now") sits on top, above the older ones, as on a real lock screen
+  const list = pick.map(i=>({filler:i}));
+  list.splice(pos,0,{target:true});
+  return {list, pos};
+}
+
+// ---------------- storage ----------------
+const Store = {
+  inArtifact: !!(window.claude && typeof window.claude.use === "function"),
+  db:null, downloads:null, dbState:"checking", lastRemote:"", queue:Promise.resolve(), seq:0,
+  async init(){
+    if(ONLINE){ this.dbState = ENDPOINT_OK ? "online" : "none"; return; }
+    if(!this.inArtifact){ this.dbState="none"; if(S.screen==="setup") render(); return; }
+    const withTimeout = (p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
+    try{ this.downloads = await withTimeout(window.claude.use("downloads"),10000); }catch(e){ this.downloads=null; }
+    try{ this.db = await withTimeout(window.claude.use("db"),10000); }catch(e){ this.db=null; }
+    this.dbState = this.db ? "ready" : "none";
+    if(S.screen==="setup"||S.screen==="data") render();
+  },
+  localAll(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)||"{}"); }catch(e){ return {}; } },
+  saveLocal(sess){ try{ const all=this.localAll(); all[sess.sessionId]=sess; localStorage.setItem(LS_KEY,JSON.stringify(all)); }catch(e){} },
+  deleteLocal(id){ try{ const all=this.localAll(); delete all[id]; localStorage.setItem(LS_KEY,JSON.stringify(all)); }catch(e){} },
+  setActive(id){ try{ id?localStorage.setItem(LS_ACTIVE,id):localStorage.removeItem(LS_ACTIVE); }catch(e){} },
+  getActive(){ try{ return localStorage.getItem(LS_ACTIVE); }catch(e){ return null; } },
+  save(sess){
+    if(!sess || sess.demo) return;
+    sess.updatedAt = new Date().toISOString();
+    this.saveLocal(sess);
+    if(ONLINE){ if(!ENDPOINT_OK) return; const snap = JSON.parse(JSON.stringify(sess)); const seq = ++this.seq; this.queue = this.queue.then(()=>this.postOnline(snap, seq)).catch(()=>{}); return; }
+    if(!this.db) return;
+    const body = JSON.parse(JSON.stringify(sess));
+    this.queue = this.queue.then(()=>this.writeRemote(body)).catch(()=>{});
+  },
+  async postOnline(sess, seq){
+    const body = JSON.stringify({ app:"notification-zoom", sessionId:sess.sessionId, updatedAt:sess.updatedAt, status:sess.status,
+      person: personRow(sess),
+      trials: (sess.trials||[]).map(t=>Object.assign({key: sess.sessionId+"|"+t.block+"|"+t.practice+"|"+t.trial}, t)),
+      raw: JSON.stringify(sess) });
+    let res = "offline";
+    for(let i=0;i<3;i++){
+      try{
+        const r = await fetch(NZ_ENDPOINT, {method:"POST", body});
+        const j = await r.json();
+        if(j && j.ok){ res="saved"; break; }
+        res = "error: "+((j&&j.error)||r.status);
+      }catch(e){
+        try{ await fetch(NZ_ENDPOINT, {method:"POST", body, mode:"no-cors"}); res="sent"; break; }
+        catch(e2){ res="offline"; }
+      }
+      await new Promise(r=>setTimeout(r, 1500*(i+1)));
+    }
+    if(seq===this.seq){ this.lastRemote = res; if(S.screen==="done") render(); }
+  },
+  async assign(){
+    if(!ENDPOINT_OK) return null;
+    try{
+      const ctl = new AbortController(); const tm = setTimeout(()=>ctl.abort(), 9000);
+      const r = await fetch(NZ_ENDPOINT+"?action=assign", {signal:ctl.signal}); clearTimeout(tm);
+      const j = await r.json(); const n = Number(j && j.pnum);
+      return Number.isInteger(n) && n>0 ? n : null;
+    }catch(e){ return null; }
+  },
+  async writeRemote(body){
+    const ref = this.db.collection("sessions").doc(body.sessionId);
+    try{ await ref.set(body); this.lastRemote="saved"; }
+    catch(e){
+      if(e && e.code==="unavailable"){ await new Promise(r=>setTimeout(r,800+Math.random()*800)); try{ await ref.set(body); this.lastRemote="saved"; return; }catch(e2){ e=e2; } }
+      this.lastRemote = "error: "+(e&&e.code||"unknown");
+      if(e && (e.code==="invalid_argument"||e.code==="revoked"||e.code==="not_granted")) { this.db=null; this.dbState="none"; }
+    }
+  },
+  async remoteAll(){
+    if(!this.db) return {};
+    try{ const snap = await this.db.collection("sessions").get(); const out={}; snap.docs.forEach(d=>{ if(d.exists) out[d.id]=d.data(); }); return out; }
+    catch(e){ return {}; }
+  },
+  async deleteRemote(id){ if(!this.db) return; try{ await this.db.collection("sessions").doc(id).delete(); }catch(e){} }
+};
+async function offerFile(filename, text, mime){
+  if(Store.downloads){
+    try{ await Store.downloads.save({filename, data:text}); toast("Saved "+filename); return; }
+    catch(e){ const c = e&&e.code; if(c==="declined"){ toast("Download cancelled"); return; } if(c==="rate_limited"){ toast("Please wait a moment, then try again"); return; } }
+  }
+  if(!Store.inArtifact){
+    const blob = new Blob([text],{type:mime||"text/plain"});
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
+    return;
+  }
+  S.copyText = text; S.copyName = filename; render();
+}
+function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.textContent=msg; $("#app").appendChild(t); setTimeout(()=>{t.style.opacity="0";},1800); setTimeout(()=>t.remove(),2200); }
+
+// ---------------- state ----------------
+const S = { screen:"setup", pnum:1, pilot:false, sess:null, block:0, ti:-1, T:null, data:null, copyText:null, confirmDel:null };
+function newSession(n, pilot, online, assignedBy){
+  const g = groupOf(n);
+  const stamp = new Date().toISOString().replace(/[-:]/g,"").replace(/\..*/,"");
+  const pid = online ? "W"+String(n).padStart(3,"0") : pidStr(n);
+  return { sessionId: pid+"_"+stamp, pid, pnum:n, group:g, pilot:!!pilot, mode: online?"online":"lab", assign: assignedBy||"researcher",
+    order: GROUPS[g].order, sets: GROUPS[g].sets, plan: buildPlan(n),
+    startedAt:new Date().toISOString(), finishedAt:null, status:"in_progress",
+    progress:{block:0, ti:-1, stage:"consent"}, demographics:{}, surveys:[{},{}], final:{}, trials:[], events:[],
+    appVersion:APP_VERSION, ua:navigator.userAgent.slice(0,180), viewport:innerWidth+"x"+innerHeight, storage: Store.db?"db+local":"local" };
+}
+function logS(type, v){ if(!S.sess) return; S.sess.events.push({pid:S.sess.pid, block:S.block+1, trial:S.ti+1, chat:"", t:null, e:type, v:v==null?"":String(v)}); }
+function go(screen){ S.screen = screen; if(S.sess && !S.sess.demo){ S.sess.progress = {block:S.block, ti:S.ti, stage:screen}; } render(); }
+
+// ---------------- render ----------------
+function render(){
+  const el = $("#screen");
+  el.innerHTML = (SCREENS[S.screen] || SCREENS.setup)();
+  $("#sb").style.setProperty("--sb-bg", S.screen==="trial" ? "var(--sand)" : "var(--grouped)");
+  if(S.screen==="trial") afterTrialRender();
+}
+
+const SCREENS = {
+setup(){
+  const n=S.pnum, g=groupOf(n), G=GROUPS[g];
+  const activeId = Store.getActive(); const all = Store.localAll(); const act = activeId && all[activeId] && all[activeId].status==="in_progress" ? all[activeId] : null;
+  const st = Store.dbState==="ready" ? '<span class="pill ok">Saving to the Claude database and this device</span>' : Store.dbState==="checking" ? '<span class="pill">Checking storage…</span>' : '<span class="pill warn">Saving on this device only. Export the data after each session.</span>';
+  return `<div class="scroll"><div class="pad">
+    <div class="eyebrow">Researcher setup</div>
+    <div class="h1">Notification Zoom study</div>
+    <p class="small" style="margin:0 0 14px">Version ${APP_VERSION}. Enter the participant number, check the order, then hand the phone over.</p>
+    <div class="eyebrow">Participant</div>
+    <div class="field"><input id="pnum" inputmode="numeric" value="${esc(pidStr(n))}" aria-label="Participant number"><button class="step" data-act="pminus" aria-label="Previous">−</button><button class="step" data-act="pplus" aria-label="Next">+</button></div>
+    <div class="group" style="padding:12px 16px"><div class="kv">
+      <div>Group</div><div>G${g}</div>
+      <div>Part 1</div><div>${COND_NAME[G.order[0]]} · Set ${G.sets[0]}</div>
+      <div>Part 2</div><div>${COND_NAME[G.order[1]]} · Set ${G.sets[1]}</div>
+    </div></div>
+    <button class="row" data-act="pilot" style="background:#fff;border-radius:12px;margin:0 0 14px"><span>Pilot session<br><span class="sub">Marked as pilot in the data</span></span><span style="margin-left:auto;font-weight:600;color:${S.pilot?"var(--blue)":"var(--label3)"}">${S.pilot?"On":"Off"}</span></button>
+    <div style="margin:0 0 16px">${st}</div>
+    <button class="btn" data-act="start">Start session for ${esc(pidStr(n))}</button>
+    ${act?`<button class="btn ghost" data-act="resume">Resume ${esc(act.pid)} (part ${act.progress.block+1}, item ${Math.max(1,act.progress.ti+1)})</button>`:""}
+    <button class="btn ghost" data-act="data">Data and export</button>
+    <button class="btn ghost" data-act="demolist">Try the interface (nothing is saved)</button>
+  </div></div>`;
+},
+consent(){
+  return `<div class="scroll"><div class="pad">
+    <div class="eyebrow">Welcome</div>
+    <div class="h1">Reading notifications</div>
+    <p class="p">Imagine this is your phone. You will see lock screens with notifications from group chats, email, a work chat, your calendar and your reminders. Many notifications show a short summary written by AI.</p>
+    <p class="p">For each lock screen, answer one question, for example where to meet. Treat each answer as something you are about to act on: a wrong answer means you go to the wrong place, at the wrong time, or bring the wrong thing.</p>
+    <div class="group" style="padding:12px 16px"><div class="kv"><div>Right answer</div><div><b>+1 point</b></div><div>Wrong answer</div><div><b>−2 points</b></div><div>“Not sure”</div><div><b>0 points</b></div></div><p class="small" style="margin:8px 0 0">You see your score at the end. Use your phone the way you normally would.</p></div>
+    ${ONLINE ? `
+    <p class="p">The study has two parts and takes about 15 to 20 minutes. Please do it on your phone, held upright, in one sitting and somewhere quiet. All the messages and people are made up. We record your answers, your taps and how long you take. We do not record your name or any contact details.</p>
+    <p class="small">You must be 18 or older. Taking part is voluntary. You can stop at any time by closing this page, and we do not use the answers of anyone who stops before the end. This study is part of a graduate course project (CMPUT 656, Human-AI Interaction) at the University of Alberta. Questions: hassan13@ualberta.ca</p>
+    ${ENDPOINT_OK?"":'<p class="small" style="color:var(--red)">Not set up: the link to the results sheet is missing, so answers will not be saved.</p>'}
+  </div></div><div class="foot"><button class="btn" data-act="onlineStart" ${S.starting?"disabled":""}>${S.starting?"Starting…":"I agree, start"}</button></div>` : `
+    <p class="p">The session has two parts and takes about 30 minutes. All the messages and people are made up. We record your answers, your taps and how long you take. We do not record your name.</p>
+    <p class="small">You can stop at any time. Tell the researcher if you want to stop.</p>
+  </div></div><div class="foot"><button class="btn" data-act="toDemo">I agree, continue</button></div>`}`;
+},
+demo(){
+  const d = S.sess.demographics;
+  const q = (key, title, opts) => `<div class="eyebrow" style="margin-top:6px">${esc(title)}</div><div class="group">${opts.map(o=>`<button class="row ${d[key]===o?"sel":""}" data-act="demo" data-k="${key}" data-v="${esc(o)}">${esc(o)}${ICON.check}</button>`).join("")}</div>`;
+  const done = d.phone && d.aisum && d.chats && d.age;
+  return `<div class="scroll"><div class="pad">
+    <div class="h2">A few questions first</div>
+    ${q("phone","Which phone do you use most?",["iPhone","Android","Other"])}
+    ${q("aisum","Have you used AI summaries of notifications?",["Yes, I use them now","Yes, but I turned them off","No","Not sure"])}
+    ${q("chats","How often do you read group chats?",["Many times a day","About once a day","A few times a week","Rarely"])}
+    ${q("age","Your age",["18–24","25–34","35–44","45 or older","Prefer not to say"])}
+  </div></div><div class="foot"><button class="btn" data-act="demoDone" ${done?"":"disabled"}>Continue</button></div>`;
+},
+blockIntro(){
+  const b = S.sess.plan[S.block]; const zoom = b.cond==="zoom";
+  const M = MODEL[b.practice];
+  return `<div class="scroll"><div class="pad">
+    <div class="eyebrow">Part ${S.block+1} of 2</div>
+    <div class="h1">${zoom?"Summaries with their sources":"Summaries with Open"}</div>
+    ${zoom
+      ? `<p class="p">Each summary now shows where it came from.</p>
+         <div class="legend">
+          <div class="k"><span class="chip">Highlighted</span></div><div>A detail from the summary. Tap it to see the message it came from.</div>
+          <div class="k"><span class="nl" style="padding:3px 8px;font-size:12px;color:#C62828;font-weight:700">NEWER</span></div><div>A newer message about that detail, written after the one the summary used. Read it, because plans change.</div>
+          <div class="k"><span class="tab" style="display:inline-flex;min-height:0;padding:3px 8px;flex-direction:row;gap:6px;background:#fff">Where <span class="bd">3 newer</span></span></div><div>Tap a topic to see all its messages in order. Messages about the topic are in full, the rest are gray.</div>
+         </div>
+         <p class="p">You can still tap <b>Open</b> to see everything in the app.</p>`
+      : `<p class="p">Each lock screen shows a few notifications. Some show a summary written by AI.</p><p class="p">Tap <b>Open</b> on a notification to see everything in the app. Tap <b>Back</b> to return and answer.</p>`}
+    <div class="preview">${notifHTML(M, b.cond, null)}</div>
+    <p class="p">You will start with one practice lock screen, then answer 12 more.</p>
+  </div></div><div class="foot"><button class="btn" data-act="startPractice">Start practice</button></div>`;
+},
+next(){
+  const c = S.nextInfo.chat;
+  return `<div class="scroll"><div class="pad" style="padding-top:36px">
+    <div class="eyebrow">${S.nextInfo.practice?"Practice":"Part "+(S.block+1)+" · Lock screen "+(S.ti+1)+" of 12"}</div>
+    <div class="group" style="padding:18px 16px;background:var(--sand);color:var(--navy)">
+      <div class="small" style="color:rgba(29,43,79,.7);margin-bottom:6px">Your question</div>
+      <div style="font-size:22px;font-weight:600;line-height:1.3">${esc(c.q)}</div>
+    </div>
+    <p class="small">When you tap the button, your lock screen appears with new notifications. Use them to answer.</p>
+  </div></div><div class="foot"><button class="btn navy" data-act="showNotif">Show lock screen</button></div>`;
+},
+trial(){
+  const T = S.T, M = T.M, c = M.c;
+  const meta = T.demoMode ? "Demo · "+(T.cond==="zoom"?"Zoom":"Baseline")+" · "+c.id : T.practice ? "Practice" : "Part "+(S.block+1)+" · "+(S.ti+1)+" of 12";
+  const stage = T.appOpen ? appViewHTML(M) : lockHTML(T);
+  return `<div class="trial">
+    <div class="task"><div class="task-meta"><span>${esc(meta)}</span><span>Question</span></div>
+      <div class="task-q">${esc(c.q)}</div>
+      ${T.appOpen?'<div class="task-hint">Tap Back to answer.</div>':""}
+    </div>
+    <div class="stage" id="stage">${stage}</div>
+    ${T.appOpen?"":answerHTML(T)}
+    ${!T.appOpen&&T.sheet?sheetHTML(T):""}
+  </div>`;
+},
+confidence(){
+  const c = S.T.M.c;
+  return `<div class="scroll"><div class="pad" style="padding-top:40px">
+    <div class="eyebrow">${S.T.practice?"Practice":"Part "+(S.block+1)}</div>
+    <div class="h2" style="font-size:24px">How confident are you in your answer?</div>
+    <div class="conf">${[1,2,3,4,5].map(v=>`<button data-act="conf" data-v="${v}" aria-label="${v}">${v}</button>`).join("")}</div>
+    <div class="conf-ends"><span>Not at all</span><span>Completely</span></div>
+    ${S.T.demoMode?`<p class="reveal">Correct answer: <b>${esc(c.opts[0])}</b>. ${c.accurate?"The summary was correct.":"The summary was wrong. The update is item "+c.changeAt+" of "+c.items.length+"."}</p>`:""}
+  </div></div>`;
+},
+practiceDone(){
+  return `<div class="scroll"><div class="pad" style="padding-top:40px">
+    <div class="h1">Practice done</div>
+    <p class="p">Now 12 lock screens. Remember: +1 for a right answer, −2 for a wrong one, 0 for “Not sure”.</p>
+    ${ONLINE?"":'<p class="small">Ask the researcher now if anything is unclear.</p>'}
+  </div></div><div class="foot"><button class="btn" data-act="startBlock">Start part ${S.block+1}</button></div>`;
+},
+blockSurvey(){
+  const sv = S.sess.surveys[S.block];
+  const paas = ["Very, very low mental effort","Very low mental effort","Low mental effort","Rather low mental effort","Neither low nor high mental effort","Rather high mental effort","High mental effort","Very high mental effort","Very, very high mental effort"];
+  const agree = ["Strongly disagree","Disagree","Somewhat disagree","Neither agree nor disagree","Somewhat agree","Agree","Strongly agree"];
+  const scale = (key,labels)=>`<div class="group scale">${labels.map((l,i)=>`<button class="row ${sv[key]===i+1?"sel":""}" data-act="sv" data-k="${key}" data-v="${i+1}"><span class="num">${i+1}</span>${esc(l)}${ICON.check}</button>`).join("")}</div>`;
+  return `<div class="scroll"><div class="pad">
+    <div class="eyebrow">End of part ${S.block+1}</div>
+    <div class="h2">In this part, how much mental effort did you spend to answer the questions?</div>
+    ${scale("effort",paas)}
+    <div class="h2">“I could rely on the AI summaries in this part.”</div>
+    ${scale("trust",agree)}
+  </div></div><div class="foot"><button class="btn" data-act="svDone" ${sv.effort&&sv.trust?"":"disabled"}>Continue</button></div>`;
+},
+brk(){
+  return `<div class="scroll"><div class="pad" style="padding-top:40px">
+    <div class="h1">Part 1 done</div>
+    <p class="p">Take a short break if you like. In part 2 the notifications work a little differently.</p>
+  </div></div><div class="foot"><button class="btn" data-act="toBlock2">Start part 2</button></div>`;
+},
+final(){
+  const f = S.sess.final; const o = S.sess.order;
+  const card = (v,title,sub)=>`<button class="prefcard ${f.pref===v?"sel":""}" data-act="pref" data-v="${v}"><div style="font-weight:600">${title}</div><div class="sub">${sub}</div></button>`;
+  const part = c => "Part "+(o.indexOf(c)+1);
+  return `<div class="scroll"><div class="pad">
+    <div class="eyebrow">Last questions</div>
+    <div class="h2">Which version would you rather have on your own phone?</div>
+    ${card("baseline","Summary with Open",part("baseline"))}
+    ${card("zoom","Summary with its sources: highlighted details, “Newer” messages and topic tabs",part("zoom"))}
+    ${card("none","No preference","")}
+    <div class="h2" style="margin-top:18px;font-size:17px">Why? <span class="small">(optional)</span></div>
+    <textarea id="why" placeholder="Type here">${esc(f.why||"")}</textarea>
+    <div class="h2" style="margin-top:18px;font-size:17px">Did you notice anything about the summaries? <span class="small">(optional)</span></div>
+    <textarea id="notice" placeholder="Type here">${esc(f.notice||"")}</textarea>
+  </div></div><div class="foot"><button class="btn" data-act="finish" ${f.pref?"":"disabled"}>Finish</button></div>`;
+},
+done(){
+  const s = S.sess;
+  if(ONLINE){
+    const ok = Store.lastRemote==="saved"||Store.lastRemote==="sent";
+    return `<div class="scroll"><div class="pad" style="padding-top:40px">
+    <div class="h1">Thank you!</div>
+    <p class="p">You are done. Your score: <b>${s.trials.filter(t=>!t.practice).reduce((a,t)=>a+(t.points||0),0)} points</b> out of 24.</p>
+    <div class="group" style="padding:14px 16px"><div class="eyebrow">About this study</div><p class="p" style="margin:0">Some AI summaries in this study were wrong on purpose. They missed a later change in the messages. We did this to learn how people check AI summaries. Real AI summaries can make the same kind of mistake.</p></div>
+    <p class="p">Please do not tell people who might still take part that some summaries were wrong.</p>
+    <div style="margin:6px 0 12px">${ok?'<span class="pill ok">Your answers were sent. You can close this page.</span>':(Store.lastRemote?'<span class="pill warn">Your answers did not send yet. Please keep this page open and tap the button below.</span>':'<span class="pill">Sending your answers…</span>')}</div>
+    ${ok||!Store.lastRemote?"":'<button class="btn" data-act="resend">Send my answers again</button>'}
+    <p class="small">Questions: hassan13@ualberta.ca</p>
+  </div></div>`;
+  }
+  const st = Store.db ? (Store.lastRemote==="saved"?'<span class="pill ok">Saved to the Claude database</span>':'<span class="pill warn">Database: '+esc(Store.lastRemote||"pending")+'</span>') : '<span class="pill warn">Saved on this device only. Export now.</span>';
+  return `<div class="scroll"><div class="pad" style="padding-top:40px">
+    <div class="h1">Thank you!</div>
+    <p class="p">You are done. Your score: <b>${s.trials.filter(t=>!t.practice).reduce((a,t)=>a+(t.points||0),0)} points</b> out of 24. Please hand the phone back to the researcher.</p>
+    <div class="group" style="padding:14px 16px"><div class="eyebrow">About this study</div><p class="p" style="margin:0">Some AI summaries in this study were wrong on purpose. They missed a later change in the messages. We did this to learn how people check AI summaries. Real AI summaries can make the same kind of mistake.</p></div>
+    <div style="height:24px"></div>
+    <div class="eyebrow">Researcher</div>
+    <div class="group" style="padding:12px 16px"><div class="kv"><div>Session</div><div>${esc(s.sessionId)}</div><div>Trials</div><div>${s.trials.filter(t=>!t.practice).length} scored + ${s.trials.filter(t=>t.practice).length} practice</div></div></div>
+    <div style="margin-bottom:12px">${st}</div>
+    <button class="btn ghost" data-act="exportOne">Download this session (JSON)</button>
+    <button class="btn" data-act="home">Back to setup</button>
+  </div></div>`;
+},
+data(){
+  const D = S.data;
+  if(!D) return `<div class="scroll"><div class="pad"><div class="h2">Loading sessions…</div></div></div>`;
+  const rows = Object.values(D).sort((a,b)=>String(a.startedAt).localeCompare(String(b.startedAt)));
+  const real = rows.filter(r=>!r.pilot && r.status==="complete");
+  const body = rows.map(r=>`<tr><td>${esc(r.pid)}</td><td>G${esc(r.group)}</td><td>${esc(r.status)}</td><td>${r.pilot?"pilot":""}</td><td>${esc(r.appVersion||"")}</td><td>${(r.trials||[]).filter(t=>!t.practice).length}</td><td>${esc(String(r.startedAt||"").slice(0,16).replace("T"," "))}</td><td>${esc(r._where||"")}</td><td><button class="small" style="color:var(--red)" data-act="del" data-id="${esc(r.sessionId)}">${S.confirmDel===r.sessionId?"Tap again to delete":"Delete"}</button></td></tr>`).join("");
+  return `<div class="scroll"><div class="pad">
+    <button class="back" data-act="home" style="margin-left:-8px">${ICON.back}<span>Setup</span></button>
+    <div class="h1">Data and export</div>
+    <p class="small">${rows.length} sessions found, ${real.length} complete and not pilot. Storage: ${Store.dbState==="ready"?"Claude database + this device":"this device only"}.</p>
+    <div class="tablewrap"><table class="data"><thead><tr><th>ID</th><th>Group</th><th>Status</th><th></th><th>App</th><th>Trials</th><th>Started</th><th>Where</th><th></th></tr></thead><tbody>${body||'<tr><td colspan="9">No sessions yet</td></tr>'}</tbody></table></div>
+    <button class="btn" data-act="csvTrials">Download trials.csv</button>
+    <button class="btn ghost" data-act="csvPeople">Download participants.csv</button>
+    <button class="btn ghost" data-act="csvEvents">Download events.csv</button>
+    <button class="btn ghost" data-act="jsonAll">Download everything (JSON)</button>
+    <p class="small" style="margin-top:10px">The CSV files include every session. Use the <i>pilot</i>, <i>status</i> and <i>app_version</i> columns to filter. Only version 3 sessions match the current design.</p>
+    ${S.copyText?`<div class="eyebrow" style="margin-top:16px">Copy ${esc(S.copyName)}</div><p class="small">Downloads are not available here. Select all and copy this text into a file.</p><textarea class="copybox" readonly>${esc(S.copyText)}</textarea><button class="btn ghost" data-act="copy">Copy to clipboard</button>`:""}
+  </div></div>`;
+},
+needPhone(){
+  return `<div class="scroll"><div class="pad" style="padding-top:40px">
+    <div class="h1">Please use your phone</div>
+    <p class="p">This study imitates a phone lock screen, so it needs a phone screen. Please open this link on your phone:</p>
+    <div class="group" style="padding:12px 16px;word-break:break-all;user-select:all">${esc(location.href.split("#")[0])}</div>
+    ${PILOT_HASH?'<button class="btn ghost" data-act="forceStart">Continue anyway (pilot)</button>':""}
+  </div></div>`;
+},
+already(){
+  return `<div class="scroll"><div class="pad" style="padding-top:40px">
+    <div class="h1">Thank you!</div>
+    <p class="p">You have already taken part in this study on this phone. Thank you for your help.</p>
+    ${PILOT_HASH?'<button class="btn ghost" data-act="forceStart">Start again (pilot)</button>':""}
+  </div></div>`;
+},
+resumeOnline(){
+  const a = S.resumeSess;
+  return `<div class="scroll"><div class="pad" style="padding-top:40px">
+    <div class="h1">Welcome back</div>
+    <p class="p">You were in part ${a.progress.block+1} of 2. Continue where you stopped.</p>
+  </div></div><div class="foot"><button class="btn" data-act="resume">Continue</button></div>`;
+},
+demolist(){
+  const TYPE = {chat:"Group chat", email:"Email", work:"Work chat", calendar:"Calendar", reminders:"Reminders"};
+  return `<div class="scroll"><div class="pad">
+    <button class="back" data-act="home" style="margin-left:-8px">${ICON.back}<span>Setup</span></button>
+    <div class="h1">Try the interface</div>
+    <p class="small">Nothing is saved. After you answer, the correct answer is shown.</p>
+    ${["P","A","B"].map(s=>`<div class="eyebrow" style="margin-top:10px">${s==="P"?"Practice":"Set "+s}</div><div class="group">${STIMULI.filter(c=>c.set===s).map(c=>`<div class="row" style="flex-wrap:wrap"><div style="flex:1;min-width:150px"><div>${esc(c.id)} · ${esc(c.title)}</div><div class="sub">${TYPE[c.type]} · ${esc(c.len)} (${c.items.length}) · ${esc(c.asks)} · summary ${c.accurate?"correct":"wrong"}</div></div><button class="pill" data-act="try" data-id="${c.id}" data-c="baseline">Baseline</button><button class="pill" data-act="try" data-id="${c.id}" data-c="zoom">Zoom</button></div>`).join("")}</div>`).join("")}
+  </div></div>`;
+}
+};
+
+// ---------------- phone UI ----------------
+function summaryHTML(M, zoom){
+  if(!zoom) return esc(M.plain);
+  return M.segs.map(s=> s.chip ? `<span class="chip ${s.chip.f}" role="button" data-act="chip" data-f="${s.chip.f}" data-n="${s.chip.n}">${esc(s.text)}</span>` : esc(s.text)).join("");
+}
+function notifHTML(M, cond, tab){
+  const c = M.c, A = APPS[c.type], zoom = cond==="zoom";
+  const tabs = zoom ? `<div class="tabs" role="tablist">${FACETS.map(([f,l])=>{ const n=M.badge[f]; const bd = n ? `<span class="bd">${n} newer</span>` : `<span class="bd none">${M.src[f]==null?"&nbsp;":"no newer"}</span>`; return `<button class="tab ${f} ${tab===f?"on":""}" role="tab" aria-selected="${tab===f}" data-act="tab" data-tab="${f}"><span class="tl">${l}</span>${bd}</button>`; }).join("")}</div>` : "";
+  const newer = zoom && M.lines.length ? `<div class="newer">${M.lines.map(L=>{ const it=M.items[L.i]; const txt = it.sents ? it.sents.filter(s=>L.facets.some(f=>s.tags.has(f))).map(s=>s.text).join(" ") || it.text : it.text;
+      return `<button class="nl" data-act="latest" data-f="${L.facets[0]}" data-n="${L.i}" data-i="${L.i}"><div class="nl-h"><b>NEWER</b> about ${L.details.map(d=>`<span class="nl-d">“${esc(d)}”</span>`).join(" and ")} · ${esc(it.who)}, ${fmt12(it.time)}</div><div class="nl-t">${richText(txt==="[photo]"?"📷 Photo":txt)}</div></button>`; }).join("")}</div>` : "";
+  return `<div class="notif" id="notif">
+    <div class="n-head">${appIcon(c.type)}<div class="n-app">${A.name}</div><div class="n-time">now</div></div>
+    <div class="n-title">${esc(c.title)}</div>
+    <div class="n-sum">${ICON.sum}<span>AI summary of ${c.items.length} ${A.unit}</span></div>
+    <div class="n-body">${summaryHTML(M, zoom)}</div>
+    ${newer}
+    <button class="n-open" data-act="openApp">${ICON.open}<span>${A.open}</span></button>
+    ${tabs}
+    ${zoom && tab ? panelHTML(M, tab) : ""}
+  </div>`;
+}
+function fillerHTML(f, i, mins){
+  const A = APPS[f.app]||APPS.chat;
+  return `<div class="notif mini" data-act="filler" data-i="${i}"><div class="n-head">${appIcon(f.app)}<div class="n-app">${A.name}</div><div class="n-time">${mins}m ago</div></div><div class="n-title">${esc(f.title)}</div><div class="n-text">${esc(f.text)}</div></div>`;
+}
+function lockHTML(T){
+  const M = T.M, compact = !!T.tab;
+  const clock = fmt12(M.lastTime+2,false);
+  const parts = T.layout.list.map((e,k)=> e.target ? notifHTML(M, T.cond, T.tab) : (compact ? "" : fillerHTML(FILLERS[e.filler], e.filler, 6+k*17)));
+  return `<div class="lock ${compact?"compact":""}" id="lock">
+    <div class="lock-top"><div class="lock-date">${esc(DATE[M.c.day]||"")}</div><div class="lock-time">${clock}</div></div>
+    <div class="stack">${parts.join("")}</div>
+  </div>`;
+}
+function panelHTML(M, f){
+  // oldest to newest, like a chat app. The view opens at the newest message.
+  const items = M.items, src = M.src[f];
+  const hits = items.filter(it=>it.tags.has(f)).length;
+  const unit = M.c.type==="email"?"emails":(M.c.type==="chat"||M.c.type==="work")?"messages":"updates";
+  let html = ""; let k = 0;
+  while(k < items.length){
+    const it = items[k];
+    if(it.tags.has(f)){ html += fullItemHTML(M, it, f, src); k++; continue; }
+    let j = k; while(j < items.length && !items[j].tags.has(f)) j++;
+    if(j-k <= 3){ for(let q=k;q<j;q++) html += grayItemHTML(M, items[q]); }
+    else html += `<button class="pi gap" data-act="gap" data-ids="${items.slice(k,j).map(x=>x.i).join(",")}">${j-k} other ${unit}</button>`;
+    k = j;
+  }
+  return `<div class="panel"><div class="panel-head"><span>${FACET_LABEL[f]} · ${hits} of ${items.length} ${APPS[M.c.type].unit}</span><span>newest at bottom</span></div>
+    <div class="panel-key">About ${FACET_LABEL[f].toLowerCase()}: <b>in full</b>. Everything else: gray.</div>
+    <div class="panel-list" id="plist">${html}</div></div>`;
+}
+function fullItemHTML(M, it, f, src){
+  const tag = src!=null && it.i===src ? '<span class="ptag used">Used in summary</span>' : (src!=null && it.i>src ? '<span class="ptag newer">Newer</span>' : "");
+  let body;
+  if(M.c.type==="email") body = it.sents.map(s=> s.tags.has(f) ? richText(s.text) : `<span class="s-off">${esc(s.text)}</span>`).join(" ");
+  else body = it.text==="[photo]" ? "📷 Photo" : richText(it.text);
+  return `<div class="pi full ${f}" data-i="${it.i}"><div class="pi-meta"><b>${esc(it.who)}</b><span>${fmt12(it.time)}</span>${tag}</div><div class="pi-text">${body}</div></div>`;
+}
+function grayItemHTML(M, it){
+  const txt = it.text==="[photo]" ? "📷 Photo" : it.text;
+  return `<div class="pi gray" data-i="${it.i}"><b>${esc(it.who)}</b> ${esc(txt)}</div>`;
+}
+function appViewHTML(M){
+  const c = M.c, items = M.items, A = APPS[c.type];
+  const head = (title, sub) => `<div class="v-head"><button class="back" data-act="closeApp">${ICON.back}<span>Back</span></button><div class="ct"><div class="ct-name">${esc(title)}</div><div class="ct-sub">${esc(sub)}</div></div></div>`;
+  let body = "", input = true;
+  if(c.type==="chat"){
+    const color = n => NAME_COLORS[Math.max(0,c.members.indexOf(n))%NAME_COLORS.length];
+    let prev=null;
+    body = `<div class="day">${esc(c.day)} ${fmt12(items[0].time)}</div>` + items.map(it=>{ const first = it.who!==prev; prev=it.who;
+      const content = it.text==="[photo]" ? `<div class="photo">${ICON.photo}</div>` : `<div class="bubble">${richText(it.text)}</div>`;
+      return `<div class="m ${first?"first":""}" data-i="${it.i}">${first?`<div class="m-name"><b style="color:${color(it.who)}">${esc(it.who)}</b> · ${fmt12(it.time)}</div>`:""}${content}</div>`; }).join("");
+    return `<div class="view">${head(c.title, "You, "+c.members.join(", "))}<div class="v-scroll" id="vscroll">${body}</div><div class="v-input"><div class="fake-input">Message</div></div></div>`;
+  }
+  if(c.type==="work"){
+    const color = n => NAME_COLORS[Math.max(0,c.members.indexOf(n))%NAME_COLORS.length];
+    let prev=null;
+    body = `<div class="day">${esc(c.day)}</div>` + items.map(it=>{ const first = it.who!==prev; prev=it.who;
+      const content = it.text==="[photo]" ? `<div class="photo" style="margin-top:4px">${ICON.photo}</div>` : `<div class="w-text">${richText(it.text)}</div>`;
+      return `<div class="w ${first?"first":""}" data-i="${it.i}"><div class="av ${first?"":"blank"}" style="background:${color(it.who)}">${first?esc(initials(it.who)):""}</div><div class="w-body">${first?`<div class="w-name">${esc(it.who)}<span>${fmt12(it.time)}</span></div>`:""}${content}</div></div>`; }).join("");
+    return `<div class="view">${head(c.title, c.workspace)}<div class="v-scroll" id="vscroll">${body}</div><div class="v-input"><div class="fake-input">Message ${esc(c.title)}</div></div></div>`;
+  }
+  if(c.type==="email"){
+    body = items.map((it,k)=>`<div class="mail" data-i="${it.i}"><div class="mail-h"><div class="mail-from">${esc(it.who)}</div><div class="mail-time">${fmt12(it.time)}</div></div><div class="mail-to">${k===0?"":"Re: "}${esc(c.title)}</div><div class="mail-body">${it.sents.map(s=>esc(s.text)).join(" ")}</div></div>`).join("");
+    return `<div class="view">${head(c.title, items.length+" emails")}<div class="v-scroll" id="vscroll">${body}</div></div>`;
+  }
+  body = items.map(it=>`<div class="act" data-i="${it.i}">${appIcon(c.type)}<div class="act-b"><div class="act-who">${esc(it.who)} · ${fmt12(it.time)}</div><div class="act-text">${esc(it.text)}</div></div></div>`).join("");
+  return `<div class="view">${head(c.title, A.name.charAt(0)+A.name.slice(1).toLowerCase()+" · all updates")}<div class="v-scroll" id="vscroll">${body}</div></div>`;
+}
+function answerHTML(T){
+  return `<div class="answer">${T.sel!=null?`<div class="picked">Your answer so far: ${esc(T.opts[T.sel].text)}</div>`:""}<button class="btn" data-act="openSheet">Answer the question</button></div>`;
+}
+function sheetHTML(T){
+  return `<div class="backdrop" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-label="Answer">
+    <div class="grab"></div>
+    <div class="sheet-head"><div class="sheet-q">${esc(T.M.c.q)}</div><button class="sheet-x" data-act="closeSheet">Back to lock screen</button></div>
+    <div class="opts">${T.opts.map((o,i)=>`<button class="opt ${o.kind==="not_sure"?"ns":""} ${T.sel===i?"sel":""}" data-act="opt" data-i="${i}"><span class="dot"></span><span>${esc(o.text)}</span></button>`).join("")}</div>
+    <button class="btn submit" data-act="submit" ${T.sel==null?"disabled":""}>Submit answer</button></div>`;
+}
+
+// ---------------- trial logic ----------------
+function newTrial(c, cond, practice, demoMode){
+  const seed = (S.sess?S.sess.pnum:0)*1000 + hashStr(c.id)%997;
+  return { M: MODEL[c.id], cond, practice:!!practice, demoMode:!!demoMode, opts: optionOrder(c, seed), layout: lockLayout(c, seed), sel:null,
+    t0: nowMs(), firstAction:null, appOpen:false, appOpens:0, appSince:null, appMs:0, tab:null, tabSince:null, tabMs:0,
+    tabSeq:[], tabOpens:0, chipTaps:0, chipSeq:[], lineTaps:0, scrollTo:null, seenApp:new Set(), seenPanel:new Set(), seenLine:new Set(), sawChange:false, sawSource:false, optChanges:0, hidden:0,
+    sheet:false, sheetOpens:0, firstSheet:null, fillerTaps:0, ev:[] };
+}
+function startTrial(c, cond, practice, demoMode){ S.T = newTrial(c, cond, practice, demoMode); ev("lock_shown", cond); go("trial"); }
+function ev(e,v){ const T=S.T; if(!T) return; T.ev.push([Math.round(nowMs()-T.t0),e,v==null?"":String(v)]); }
+function markFirst(){ const T=S.T; if(T.firstAction==null) T.firstAction=Math.round(nowMs()-T.t0); }
+function closeTab(){ const T=S.T; if(T.tab){ T.tabMs += nowMs()-T.tabSince; ev("tab_close",T.tab); T.tab=null; } }
+function openTab(f, scrollTo){ const T=S.T; closeTab(); T.tab=f; T.tabSince=nowMs(); T.tabOpens++; T.tabSeq.push(f); T.scrollTo = scrollTo; ev("tab_open", f+":"+(T.M.badge[f]==null?"-":T.M.badge[f])); }
+
+let observer = null;
+function afterTrialRender(){
+  const T = S.T; if(!T) return;
+  if(observer){ observer.disconnect(); observer=null; }
+  const vs = $("#vscroll"), pl = $("#plist"), lock = $("#lock");
+  if(vs){ vs.scrollTop = vs.scrollHeight; }
+  if(pl && lock){
+    // The whole lock screen scrolls. The topic view opens at its newest message,
+    // or at the message a tapped detail or "Newer" line points to.
+    const target = T.scrollTo!=null ? pl.querySelector(`[data-i="${T.scrollTo}"]`) : null;
+    if(target){ target.classList.add("hl"); lock.scrollTop += target.getBoundingClientRect().top - lock.getBoundingClientRect().top - 12; }
+    else { lock.scrollTop = lock.scrollHeight; }
+    T.keepScroll = null;
+  }
+  const root = vs || lock; if(!root || !("IntersectionObserver" in window)) return;
+  const M = T.M, srcAsk = M.src[M.c.asks];
+  observer = new IntersectionObserver(entries=>{
+    for(const en of entries){
+      if(!en.isIntersecting) continue;
+      const i = +en.target.dataset.i;
+      let where;
+      if(vs){ T.seenApp.add(i); where="app"; }
+      else if(en.target.classList.contains("full")){ T.seenPanel.add(i); where="tab:"+T.tab; }
+      else if(en.target.classList.contains("nl")){ T.seenLine.add(i); where="line"; }
+      else continue;
+      if(M.updates.has(i) && !T.sawChange){ T.sawChange=true; ev("saw_change", where); }
+      if(i===srcAsk && !T.sawSource && (vs || T.tab===M.c.asks)){ T.sawSource=true; ev("saw_source", vs?"app":"tab"); }
+    }
+  },{root, threshold:0.5});
+  (vs ? vs.querySelectorAll("[data-i]") : lock.querySelectorAll(".pi.full[data-i], .nl[data-i]")).forEach(n=>observer.observe(n));
+  if(vs){ let last=0; vs.addEventListener("scroll",()=>{ const t=nowMs(); if(t-last>400){ last=t; ev("app_scroll", Math.round(vs.scrollTop)); } },{passive:true}); }
+  if(pl && lock){ let last=0; lock.addEventListener("scroll",()=>{ const t=nowMs(); if(t-last>400){ last=t; ev("panel_scroll", Math.round(lock.scrollTop)); } },{passive:true}); }
+}
+function finishTrial(){
+  const T = S.T, M = T.M, c = M.c;
+  if(T.appOpen){ T.appMs += nowMs()-T.appSince; }
+  closeTab();
+  const choice = T.opts[T.sel];
+  const rt = Math.round(nowMs()-T.t0);
+  ev("submit", choice.text);
+  T.row = {
+    pid: S.sess?S.sess.pid:"demo", session: S.sess?S.sess.sessionId:"demo", group: S.sess?S.sess.group:"", pilot: S.sess?(S.sess.pilot?1:0):1, mode: S.sess?(S.sess.mode||"lab"):"demo", app_version: APP_VERSION,
+    block: S.block+1, cond: T.cond, set: c.set, practice: T.practice?1:0, trial: T.practice?0:S.ti+1,
+    item: c.id, type: c.type, length: c.len, n_items: c.items.length, words: M.words, summary_correct: c.accurate?1:0, asks: c.asks, change_pos: c.accurate?"":c.changeAt,
+    badge_asked: M.badge[c.asks]==null?0:M.badge[c.asks], target_pos: T.layout.pos+1,
+    option_order: T.opts.map(o=>o.kind).join("|"), choice: choice.text, choice_kind: choice.kind, choice_pos: T.sel+1,
+    correct: choice.kind==="correct"?1:0, followed_wrong_summary: c.accurate?"":(choice.kind==="summary_error"?1:0), not_sure: choice.kind==="not_sure"?1:0,
+    rt_ms: rt, first_action_ms: T.firstAction==null?"":T.firstAction,
+    opened_app: T.appOpens>0?1:0, n_app_opens: T.appOpens, app_ms: Math.round(T.appMs), app_seen_frac: +(T.seenApp.size/c.items.length).toFixed(3),
+    n_tab_opens: T.tabOpens, tabs_seq: T.tabSeq.join(">"), opened_asked_tab: T.tabSeq.includes(c.asks)?1:0, tab_ms: Math.round(T.tabMs),
+    n_chip_taps: T.chipTaps, chips_seq: T.chipSeq.join(">"), tapped_asked_chip: T.chipSeq.includes(c.asks)?1:0,
+    n_newer_lines: M.lines.length, newer_line_asked: M.lines.some(L=>L.facets.includes(c.asks))?1:0, newer_line_has_update: c.accurate?"":(M.lines.some(L=>M.updates.has(L.i))?1:0), n_newer_taps: T.lineTaps,
+    verified: (T.appOpens>0||T.tabOpens>0)?1:0, saw_change: c.accurate?"":(T.sawChange?1:0), saw_source: T.sawSource?1:0,
+    points: choice.kind==="correct"?1:(choice.kind==="not_sure"?0:-2),
+    n_option_changes: T.optChanges, n_sheet_opens: T.sheetOpens, first_sheet_ms: T.firstSheet==null?"":T.firstSheet, filler_taps: T.fillerTaps, hidden_count: T.hidden,
+    confidence:"", conf_ms:"", ts: new Date().toISOString()
+  };
+  T.confT0 = nowMs();
+  go("confidence");
+}
+function confirmConfidence(v){
+  const T = S.T; const row = T.row;
+  row.confidence = v; row.conf_ms = Math.round(nowMs()-T.confT0);
+  if(T.demoMode){ S.T=null; go("demolist"); return; }
+  S.sess.trials.push(row);
+  T.ev.forEach(([t,e,val])=>S.sess.events.push({pid:S.sess.pid, block:row.block, trial:row.trial, practice:row.practice, item:row.item, cond:row.cond, t, e, v:val}));
+  S.sess.events.push({pid:S.sess.pid, block:row.block, trial:row.trial, practice:row.practice, item:row.item, cond:row.cond, t:Math.round(nowMs()-T.t0), e:"confidence", v:String(v)});
+  S.T = null;
+  advance();
+}
+function prepareNext(){
+  const b = S.sess.plan[S.block];
+  const id = S.ti<0 ? b.practice : b.ids[S.ti];
+  S.nextInfo = {chat:BY_ID[id], practice:S.ti<0};
+  go("next"); Store.save(S.sess);
+}
+function advance(){
+  const b = S.sess.plan[S.block];
+  if(S.ti<0){ S.ti = 0; go("practiceDone"); Store.save(S.sess); return; }
+  if(S.ti < b.ids.length-1){ S.ti++; prepareNext(); return; }
+  go("blockSurvey"); Store.save(S.sess);
+}
+
+// ---------------- events ----------------
+document.addEventListener("click", e=>{
+  const btn = e.target.closest("[data-act]"); if(!btn) return;
+  const act = btn.dataset.act; const T = S.T;
+  switch(act){
+    case "pminus": S.pnum = Math.max(1,S.pnum-1); render(); break;
+    case "pplus": S.pnum = Math.min(99,S.pnum+1); render(); break;
+    case "pilot": S.pilot=!S.pilot; render(); break;
+    case "start": { S.sess = newSession(S.pnum, S.pilot); S.block=0; S.ti=-1; Store.setActive(S.sess.sessionId); Store.save(S.sess); go("consent"); break; }
+    case "resume": { const s = Store.localAll()[Store.getActive()]; if(!s) break; S.sess=s; S.block=s.progress.block; S.ti=s.progress.ti; logS("resume", s.progress.stage);
+      const st=s.progress.stage; if(["next","trial","confidence"].includes(st)) prepareNext(); else go(SCREENS[st]?st:"next"); break; }
+    case "toDemo": go("demo"); break;
+    case "onlineStart": {
+      if(S.starting) break; S.starting = true; render();
+      Store.assign().then(n=>{
+        const by = n ? "server" : "random"; if(!n) n = 500 + Math.floor(Math.random()*400);
+        S.sess = newSession(n, PILOT_HASH, true, by); S.block=0; S.ti=-1; S.starting=false;
+        Store.setActive(S.sess.sessionId); Store.save(S.sess); go("demo");
+      });
+      break; }
+    case "forceStart": go("consent"); break;
+    case "resend": { Store.lastRemote=""; render(); Store.save(S.sess); break; }
+    case "demo": S.sess.demographics[btn.dataset.k]=btn.dataset.v; render(); break;
+    case "demoDone": Store.save(S.sess); go("blockIntro"); break;
+    case "startPractice": S.ti=-1; prepareNext(); break;
+    case "startBlock": prepareNext(); break;
+    case "showNotif": { const b=S.sess.plan[S.block]; startTrial(S.nextInfo.chat, b.cond, S.nextInfo.practice, false); break; }
+    case "tab": { if(!T) break; markFirst(); const f=btn.dataset.tab; const lk=$("#lock"); T.keepScroll = lk ? Math.min(lk.scrollTop, (document.querySelector(".tabs")||{offsetTop:0}).offsetTop) : null; if(T.tab===f){ closeTab(); } else { openTab(f, null); } T.sheet=false; render(); break; }
+    case "chip": { if(!T) break; markFirst(); const f=btn.dataset.f, n=+btn.dataset.n; T.chipTaps++; T.chipSeq.push(f); ev("chip_tap", f+"@"+(n+1)); openTab(f, n); T.sheet=false; render(); break; }
+    case "latest": { if(!T) break; markFirst(); const f=btn.dataset.f, n=+btn.dataset.n; T.lineTaps++; ev("latest_tap", f+"@"+(n+1)); openTab(f, n); T.sheet=false; render(); break; }
+    case "gap": { if(!T) break; const ids=btn.dataset.ids.split(",").map(Number); btn.insertAdjacentHTML("afterend", ids.map(k=>grayItemHTML(T.M, T.M.items[k])).join("")); btn.remove(); ev("gap_expand", ids.length); break; }
+    case "openApp": { if(!T) break; markFirst(); closeTab(); T.sheet=false; T.appOpen=true; T.appOpens++; T.appSince=nowMs(); ev("app_open"); render(); break; }
+    case "closeApp": { T.appOpen=false; T.appMs += nowMs()-T.appSince; ev("app_close"); render(); break; }
+    case "filler": { if(!T) break; T.fillerTaps++; ev("filler_tap", btn.dataset.i); break; }
+    case "openSheet": { markFirst(); T.sheet=true; T.sheetOpens++; if(T.firstSheet==null) T.firstSheet=Math.round(nowMs()-T.t0); ev("sheet_open"); render(); break; }
+    case "closeSheet": { T.sheet=false; ev("sheet_close"); render(); break; }
+    case "opt": { const i=+btn.dataset.i; if(T.sel!=null && T.sel!==i) T.optChanges++; T.sel=i; ev("option", T.opts[i].kind);
+      document.querySelectorAll(".opt").forEach((b,j)=>b.classList.toggle("sel", j===i)); const sb=document.querySelector(".submit"); if(sb) sb.disabled=false; break; }
+    case "submit": if(T && T.sel!=null) finishTrial(); break;
+    case "conf": confirmConfidence(+btn.dataset.v); break;
+    case "sv": S.sess.surveys[S.block][btn.dataset.k]=+btn.dataset.v; render(); break;
+    case "svDone": Store.save(S.sess); if(S.block===0){ go("brk"); } else { go("final"); } break;
+    case "toBlock2": S.block=1; S.ti=-1; go("blockIntro"); Store.save(S.sess); break;
+    case "pref": { const why=$("#why"), nt=$("#notice"); if(why) S.sess.final.why=why.value; if(nt) S.sess.final.notice=nt.value; S.sess.final.pref=btn.dataset.v; render(); break; }
+    case "finish": { S.sess.final.why=($("#why")||{}).value||""; S.sess.final.notice=($("#notice")||{}).value||""; S.sess.status="complete"; S.sess.finishedAt=new Date().toISOString(); Store.setActive(null); if(ONLINE){ try{ localStorage.setItem(LS_DONE, S.sess.sessionId); }catch(e){} Store.lastRemote=""; } go("done"); Store.save(S.sess); break; }
+    case "exportOne": offerFile(S.sess.sessionId+".json", JSON.stringify(S.sess,null,1), "application/json"); break;
+    case "home": S.sess=null; S.T=null; S.data=null; S.copyText=null; S.confirmDel=null; go("setup"); break;
+    case "data": S.data=null; S.copyText=null; go("data"); loadData(); break;
+    case "del": { const id=btn.dataset.id; if(S.confirmDel===id){ Store.deleteLocal(id); Store.deleteRemote(id).then(()=>{ delete S.data[id]; S.confirmDel=null; render(); }); } else { S.confirmDel=id; render(); } break; }
+    case "csvTrials": offerFile("trials.csv", toCSV(allTrials()), "text/csv"); break;
+    case "csvEvents": offerFile("events.csv", toCSV(allEvents()), "text/csv"); break;
+    case "csvPeople": offerFile("participants.csv", toCSV(allPeople()), "text/csv"); break;
+    case "jsonAll": offerFile("notification_zoom_sessions.json", JSON.stringify(Object.values(S.data||{}),null,1), "application/json"); break;
+    case "copy": { const ta=document.querySelector(".copybox"); if(navigator.clipboard){ navigator.clipboard.writeText(S.copyText).then(()=>toast("Copied"),()=>{ ta.select(); }); } else ta.select(); break; }
+    case "demolist": S.sess=null; go("demolist"); break;
+    case "try": { S.sess=null; S.block=0; S.ti=0; startTrial(BY_ID[btn.dataset.id], btn.dataset.c, false, true); break; }
+  }
+});
+document.addEventListener("input", e=>{
+  if(e.target.id==="pnum"){ const n=parseInt(e.target.value.replace(/\D/g,""),10); if(n>=1&&n<=99){ S.pnum=n; const keep=e.target.selectionStart; render(); const inp=$("#pnum"); if(inp){ inp.focus(); try{inp.setSelectionRange(keep,keep);}catch(_){} } } }
+});
+document.addEventListener("visibilitychange", ()=>{ if(S.T){ if(document.hidden) S.T.hidden++; ev(document.hidden?"page_hidden":"page_visible"); } });
+
+async function loadData(){
+  const local = Store.localAll(); const remote = await Store.remoteAll();
+  const out = {};
+  for(const [k,v] of Object.entries(local)) out[k] = Object.assign({}, v, {_where:"device"});
+  for(const [k,v] of Object.entries(remote)){ const l = out[k]; const newer = !l || String(v.updatedAt||"") >= String(l.updatedAt||""); if(newer) out[k] = Object.assign({}, v, {_where: l?"both":"database"}); else out[k]._where="both"; }
+  S.data = out; if(S.screen==="data") render();
+}
+function allTrials(){ const rows=[]; for(const s of Object.values(S.data||{})) for(const t of (s.trials||[])) rows.push(Object.assign({status:s.status}, t)); return rows; }
+function allEvents(){ const rows=[]; for(const s of Object.values(S.data||{})) for(const e of (s.events||[])) if(e.e) rows.push({session:s.sessionId, pid:e.pid||s.pid, block:e.block, trial:e.trial, practice:e.practice==null?"":e.practice, item:e.item||e.chat||"", cond:e.cond||"", t_ms:e.t, event:e.e, value:e.v}); return rows; }
+function allPeople(){ return Object.values(S.data||{}).map(personRow); }
+function personRow(s){
+    const b1 = s.order?s.order[0]:""; const sv = s.surveys||[{},{}];
+    return {pid:s.pid, session:s.sessionId, group:s.group, pilot:s.pilot?1:0, mode:s.mode||"lab", assign:s.assign||"researcher", status:s.status, app_version:s.appVersion, started:s.startedAt, finished:s.finishedAt||"",
+      part1_cond:b1, part1_set:s.sets?s.sets[0]:"", part2_cond:s.order?s.order[1]:"", part2_set:s.sets?s.sets[1]:"",
+      phone:s.demographics&&s.demographics.phone||"", ai_summaries:s.demographics&&s.demographics.aisum||"", chat_freq:s.demographics&&s.demographics.chats||"", age:s.demographics&&s.demographics.age||"",
+      effort_baseline: b1==="baseline"?sv[0].effort:sv[1].effort, effort_zoom: b1==="zoom"?sv[0].effort:sv[1].effort,
+      trust_baseline: b1==="baseline"?sv[0].trust:sv[1].trust, trust_zoom: b1==="zoom"?sv[0].trust:sv[1].trust,
+      score_baseline:(s.trials||[]).filter(t=>!t.practice&&t.cond==="baseline").reduce((a,t)=>a+(t.points||0),0), score_zoom:(s.trials||[]).filter(t=>!t.practice&&t.cond==="zoom").reduce((a,t)=>a+(t.points||0),0),
+      preference:s.final&&s.final.pref||"", why:s.final&&s.final.why||"", noticed:s.final&&s.final.notice||"", viewport:s.viewport, user_agent:s.ua};
+}
+function toCSV(rows){
+  if(!rows.length) return "";
+  const cols = []; rows.forEach(r=>Object.keys(r).forEach(k=>{ if(!cols.includes(k)) cols.push(k); }));
+  const cell = v => { if(v==null) return ""; const s=String(v); return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; };
+  return cols.join(",")+"\n"+rows.map(r=>cols.map(c=>cell(r[c])).join(",")).join("\n")+"\n";
+}
+
+// ---------------- figure mode (paper screenshots) ----------------
+// #fig-<view>-<ID>[-<facet>][-sheet][-sel]   views: baseline, zoom, app, next, conf, survey, setup, intro, final
+function figMode(){
+  const h = (location.hash||"").slice(1); if(!h.startsWith("fig-")) return false;
+  const parts = h.split("-"); const view = parts[1], id = (parts[2]||"A7").toUpperCase();
+  const facet = parts.find(p=>["who","what","when","where"].includes(p)) || null;
+  const c = BY_ID[id];
+  S.sess = newSession(1,true); S.sess.demo = true;
+  if(view==="setup"){ go("setup"); return true; }
+  if(view==="intro"){ const z = parts.includes("zoom"); S.block = z ? 1 : 0; S.sess.plan[S.block].cond = z?"zoom":"baseline"; go("blockIntro"); return true; }
+  if(view==="survey"){ S.block=0; go("blockSurvey"); return true; }
+  if(view==="final"){ go("final"); return true; }
+  if(!c) return false;
+  S.block=0; S.ti=4;
+  if(view==="next"){ S.nextInfo={chat:c, practice:false}; go("next"); setSB(c); return true; }
+  const cond = (view==="baseline"||view==="app") ? "baseline" : "zoom";
+  S.T = newTrial(c, cond, false, false);
+  if(view==="conf"){ go("confidence"); setSB(c); return true; }
+  if(view==="app") S.T.appOpen = true;
+  if(cond==="zoom" && facet){ S.T.tab = facet; S.T.tabSince = nowMs(); }
+  if(parts.includes("sheet")) S.T.sheet = true;
+  if(parts.includes("sel")) S.T.sel = S.T.opts.findIndex(o=>o.kind==="correct");
+  go("trial"); setSB(c);
+  return true;
+}
+function setSB(c){ $("#sbtime").textContent = fmt12(MODEL[c.id].lastTime+2,false); }
+
+// ---------------- boot ----------------
+function isPhone(){ try{ return matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600; }catch(e){ return false; } }
+function onlineBoot(){
+  const id = Store.getActive(); const all = Store.localAll();
+  const act = id && all[id] && all[id].status==="in_progress" ? all[id] : null;
+  let done = null; try{ done = localStorage.getItem(LS_DONE); }catch(e){}
+  if(act){ S.resumeSess = act; go("resumeOnline"); }
+  else if(done) go("already");
+  else if(!isPhone()) go("needPhone");
+  else go("consent");
+}
+if(!figMode()){ const h = (location.hash||"").slice(1); if(ONLINE) onlineBoot(); else if(h==="demo") go("demolist"); else go("setup"); }
+Store.init();
+</script>
+
+</body></html>
